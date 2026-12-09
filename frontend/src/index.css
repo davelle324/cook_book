@@ -1,0 +1,53 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #faf8f4;
+  color: #2c2420;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+/* Nav */
+.nav-brand { transition: opacity 0.15s; }
+.nav-brand:hover { opacity: 0.75; }
+.nav-add-btn { transition: background 0.15s, transform 0.1s; }
+.nav-add-btn:hover { background: #a84d1f !important; transform: translateY(-1px); }
+
+/* Recipe cards */
+.recipe-card { transition: box-shadow 0.2s, transform 0.2s; }
+.recipe-card:hover { box-shadow: 0 12px 32px rgba(44,36,32,0.13) !important; transform: translateY(-3px); }
+
+/* Buttons */
+.btn-primary { transition: background 0.15s, transform 0.1s; }
+.btn-primary:hover:not(:disabled) { background: #a84d1f !important; transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.btn-ghost { transition: background 0.15s, color 0.15s; }
+.btn-ghost:hover { background: #f5ebe3 !important; color: #c45c26 !important; border-color: #c45c26 !important; }
+
+/* Inputs */
+input, textarea, select {
+  font-family: inherit;
+}
+input:focus, textarea:focus {
+  outline: none;
+  border-color: #c45c26 !important;
+  box-shadow: 0 0 0 3px rgba(196, 92, 38, 0.15);
+}
+
+/* Tab buttons */
+.tab-btn { transition: color 0.15s; }
+.tab-btn:hover { color: #c45c26 !important; }
+
+/* Back link */
+.back-link { transition: color 0.15s; }
+.back-link:hover { color: #c45c26 !important; }
+
+/* Delete button */
+.delete-btn { transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.delete-btn:hover { background: #fdf0f0 !important; color: #c0392b !important; border-color: #e8b4b4 !important; }
