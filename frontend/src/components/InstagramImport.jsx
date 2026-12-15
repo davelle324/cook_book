@@ -35,7 +35,7 @@ export default function VideoImport() {
     setLoading(true);
     try {
       const recipe = await importVideo(url.trim(), title.trim());
-      navigate(`/recipe/${recipe.id}`);
+      navigate(`/recipe/${recipe.id}/edit`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -55,7 +55,7 @@ export default function VideoImport() {
         </div>
       </div>
       <div style={S.field}>
-        <label style={S.label}>Title <span style={S.optional}>optional — auto-parsed from post</span></label>
+        <label style={S.label}>Title <span style={S.optional}>optional — auto-fetched</span></label>
         <input style={S.input} type="text" value={title} onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g. Lemon pasta" />
       </div>

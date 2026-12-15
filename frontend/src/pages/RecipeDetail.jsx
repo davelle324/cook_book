@@ -46,6 +46,12 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 
+function instagramShortcode(url) {
+  if (!url) return null;
+  const m = url.match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|tv)\/([A-Za-z0-9_-]+)/);
+  return m ? m[1] : null;
+}
+
 function MediaPane({ recipe }) {
   const primary = recipe.media.find((m) => m.is_primary) || recipe.media[0];
 
@@ -55,6 +61,16 @@ function MediaPane({ recipe }) {
       <div style={S.embedWrap}>
         <iframe style={S.embed} src={`https://www.youtube.com/embed/${vid}`} title={recipe.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+      </div>
+    );
+  }
+
+  if (recipe.source_type === "instagram") {
+    const sc = instagramShortcode(recipe.source_url);
+    if (sc) return (
+      <div style={{ ...S.embedWrap, paddingBottom: "120%", background: "#fafafa" }}>
+        <iframe style={S.embed} src={`https://www.instagram.com/p/${sc}/embed/`}
+          title={recipe.title} allowFullScreen scrolling="no" />
       </div>
     );
   }

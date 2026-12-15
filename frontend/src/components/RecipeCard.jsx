@@ -66,13 +66,13 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 
+const SOURCE_PLACEHOLDERS = {
+  instagram: { icon: "📸", bg: "linear-gradient(135deg, #fce8f3 0%, #f5c6e0 100%)" },
+  youtube:   { icon: "▶️", bg: "linear-gradient(135deg, #fee8e8 0%, #f5c6c6 100%)" },
+};
+
 function Thumbnail({ recipe }) {
   const { source_type, source_url, primary_media, title } = recipe;
-
-  if (source_type === "youtube") {
-    const vid = youtubeId(source_url);
-    if (vid) return <img src={`https://img.youtube.com/vi/${vid}/hqdefault.jpg`} alt={title} style={S.thumb} />;
-  }
 
   if (primary_media) {
     return primary_media.media_type === "video"
@@ -80,7 +80,18 @@ function Thumbnail({ recipe }) {
       : <img src={mediaUrl(primary_media.filename)} alt={title} style={S.thumb} />;
   }
 
-  return <div style={S.placeholder}>🍽️</div>;
+  // fallback: YouTube CDN thumbnail if no saved file
+  if (source_type === "youtube") {
+    const vid = youtubeId(source_url);
+    if (vid) return <img src={`https://img.youtube.com/vi/${vid}/hqdefault.jpg`} alt={title} style={S.thumb} />;
+  }
+
+  const sp = SOURCE_PLACEHOLDERS[source_type];
+  return (
+    <div style={{ ...S.placeholder, background: sp?.bg ?? "linear-gradient(135deg, #f5ebe3 0%, #ede0d4 100%)" }}>
+      {sp?.icon ?? "🍽️"}
+    </div>
+  );
 }
 
 const tagStyle = {

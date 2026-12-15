@@ -4,6 +4,7 @@ install:
 	cd backend && uv sync
 	cd frontend && npm install
 	@[ -f backend/.env ] || (cp backend/.env.example backend/.env && echo "Created backend/.env")
+	@[ -f frontend/.env ] || (cp frontend/.env.example frontend/.env && echo "Created frontend/.env")
 
 run:
 	@trap 'kill 0' INT TERM; \

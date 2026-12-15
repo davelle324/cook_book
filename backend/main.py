@@ -1,21 +1,23 @@
+import io
 import logging
+import mimetypes
 import os
-import shutil
 import sys
-from pathlib import Path
 from typing import List, Optional
 
+import boto3
+import requests as _requests
+from botocore.config import Config as BotocoreConfig
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from loguru import logger
 from sqlalchemy.orm import Session
 
 from database import Base, engine, get_db
 from importer import fetch_post
 from models import Media, Recipe
-from schemas import VideoImportRequest, RecipeDetail, RecipeSummary
+from schemas import RecipeDetail, RecipeSummary, VideoImportRequest
 
 load_dotenv()
 
@@ -49,32 +51,46 @@ for _name in ("uvicorn", "uvicorn.access", "uvicorn.error"):
 
 Base.metadata.create_all(bind=engine)
 
-# Migrate existing DB: add columns that may not exist yet
-with engine.connect() as _conn:
-    for _col, _ddl in [("tags", "TEXT")]:
-        try:
-            _conn.execute(
-                __import__("sqlalchemy").text(f"ALTER TABLE recipes ADD COLUMN {_col} {_ddl}")
-            )
-            _conn.commit()
-            logger.info("Migration: added column recipes.{}", _col)
-        except Exception:  # pylint: disable=broad-except
-            pass  # column already exists
+# Cloudflare R2 (S3-compatible)
+_r2 = boto3.client(
+    "s3",
+    endpoint_url=f"https://{os.environ['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
+    aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
+    aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
+    config=BotocoreConfig(signature_version="s3v4"),
+    region_name="auto",
+)
+R2_BUCKET = os.environ["R2_BUCKET_NAME"]
+R2_PUBLIC_URL = os.environ["R2_PUBLIC_URL"].rstrip("/")
 
-UPLOADS_DIR = Path(__file__).parent / "uploads"
-UPLOADS_DIR.mkdir(exist_ok=True)
+
+def _upload_to_r2(file_obj: io.IOBase, filename: str, content_type: str) -> None:
+    file_obj.seek(0)
+    _r2.upload_fileobj(file_obj, R2_BUCKET, filename, ExtraArgs={"ContentType": content_type})
+    logger.debug("Uploaded {} to R2", filename)
+
+
+def _delete_from_r2(filename: str) -> None:
+    try:
+        _r2.delete_object(Bucket=R2_BUCKET, Key=filename)
+        logger.debug("Deleted {} from R2", filename)
+    except Exception as exc:  # pylint: disable=broad-except
+        logger.warning("R2 delete failed for {}: {}", filename, exc)
+
 
 app = FastAPI(title="Personal Cookbook")
 
+_allowed_origins = os.getenv(
+    "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+).split(",")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-app.mount("/api/media", StaticFiles(directory=str(UPLOADS_DIR)), name="media")
 
 
 def _primary_media(recipe: Recipe) -> Optional[Media]:
@@ -136,9 +152,7 @@ async def import_video(payload: VideoImportRequest, db: Session = Depends(get_db
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         logger.error("Import failed: {}", exc)
-        raise HTTPException(
-            status_code=502, detail=f"Failed to fetch Instagram post: {exc}"
-        ) from exc
+        raise HTTPException(status_code=502, detail=f"Failed to fetch post: {exc}") from exc
 
     title = payload.title or post_data["title"]
     recipe = Recipe(
@@ -150,18 +164,20 @@ async def import_video(payload: VideoImportRequest, db: Session = Depends(get_db
     db.add(recipe)
     db.flush()
 
-    if post_data["filename"]:
-        media = Media(
-            recipe_id=recipe.id,
-            filename=post_data["filename"],
-            media_type=post_data["media_type"],
-            is_primary=True,
-        )
-        db.add(media)
+    thumb_url = post_data.get("thumbnail_url")
+    if thumb_url:
+        try:
+            resp = _requests.get(thumb_url, timeout=10)
+            resp.raise_for_status()
+            filename = f"{recipe.id}_thumb.jpg"
+            _upload_to_r2(io.BytesIO(resp.content), filename, "image/jpeg")
+            db.add(Media(recipe_id=recipe.id, filename=filename, media_type="image", is_primary=True))
+        except Exception as exc:  # pylint: disable=broad-except
+            logger.warning("Thumbnail upload failed: {}", exc)
 
     db.commit()
     db.refresh(recipe)
-    logger.info("Saved Instagram recipe id={} title={!r}", recipe.id, recipe.title[:60])
+    logger.info("Saved recipe id={} title={!r}", recipe.id, recipe.title[:60])
     return recipe
 
 
@@ -188,23 +204,13 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
     db.flush()
 
     for idx, upload in enumerate(files):
-        ext = Path(upload.filename).suffix.lower() if upload.filename else ""
-        filename = f"manual_{recipe.id}_{idx}{ext}"
-        dest = UPLOADS_DIR / filename
-
-        with open(dest, "wb") as f:
-            shutil.copyfileobj(upload.file, f)
-
-        suffix = ext.lstrip(".")
-        media_type = "video" if suffix in {"mp4", "mov", "avi", "webm"} else "image"
-        media = Media(
-            recipe_id=recipe.id,
-            filename=filename,
-            media_type=media_type,
-            is_primary=(idx == 0),
-        )
-        db.add(media)
-        logger.debug("Saved file {} as {}", upload.filename, filename)
+        ext = (upload.filename or "").rsplit(".", 1)[-1].lower()
+        filename = f"manual_{recipe.id}_{idx}.{ext}"
+        content_type = upload.content_type or mimetypes.guess_type(upload.filename or "")[0] or "application/octet-stream"
+        _upload_to_r2(upload.file, filename, content_type)
+        media_type = "video" if ext in {"mp4", "mov", "avi", "webm"} else "image"
+        db.add(Media(recipe_id=recipe.id, filename=filename, media_type=media_type, is_primary=(idx == 0)))
+        logger.debug("Uploaded {} to R2 as {}", upload.filename, filename)
 
     db.commit()
     db.refresh(recipe)
@@ -236,19 +242,14 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
 
     existing_count = len(recipe.media)
     for idx, upload in enumerate(files):
-        ext = Path(upload.filename).suffix.lower() if upload.filename else ""
-        filename = f"manual_{recipe_id}_{existing_count + idx}{ext}"
-        dest = UPLOADS_DIR / filename
-        with open(dest, "wb") as f:
-            shutil.copyfileobj(upload.file, f)
-        suffix = ext.lstrip(".")
-        media_type = "video" if suffix in {"mp4", "mov", "avi", "webm"} else "image"
+        ext = (upload.filename or "").rsplit(".", 1)[-1].lower()
+        filename = f"manual_{recipe_id}_{existing_count + idx}.{ext}"
+        content_type = upload.content_type or mimetypes.guess_type(upload.filename or "")[0] or "application/octet-stream"
+        _upload_to_r2(upload.file, filename, content_type)
+        media_type = "video" if ext in {"mp4", "mov", "avi", "webm"} else "image"
         is_primary = existing_count == 0 and idx == 0
-        db.add(Media(
-            recipe_id=recipe_id, filename=filename,
-            media_type=media_type, is_primary=is_primary,
-        ))
-        logger.debug("Added file {} to recipe id={}", filename, recipe_id)
+        db.add(Media(recipe_id=recipe_id, filename=filename, media_type=media_type, is_primary=is_primary))
+        logger.debug("Uploaded {} to R2 as {}", upload.filename, filename)
 
     db.commit()
     db.refresh(recipe)
@@ -263,10 +264,7 @@ def delete_recipe(recipe_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Recipe not found")
 
     for media in recipe.media:
-        file_path = UPLOADS_DIR / media.filename
-        if file_path.exists():
-            os.remove(file_path)
-            logger.debug("Deleted file {}", media.filename)
+        _delete_from_r2(media.filename)
 
     db.delete(recipe)
     db.commit()

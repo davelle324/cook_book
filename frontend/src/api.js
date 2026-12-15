@@ -62,5 +62,6 @@ export async function deleteRecipe(id) {
 }
 
 export function mediaUrl(filename) {
-  return `${BASE}/media/${filename}`;
+  const base = (import.meta.env.VITE_MEDIA_BASE_URL || "").replace(/\/$/, "");
+  return `${base}/${filename}`;
 }
