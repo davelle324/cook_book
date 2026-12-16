@@ -16,6 +16,8 @@ class Recipe(Base):  # pylint: disable=too-few-public-methods
     source_type = Column(String, nullable=False, default="manual")
     tags = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+    status = Column(String, nullable=False, default="approved")
+    suggested_by = Column(String, nullable=True)
 
     media = relationship("Media", back_populates="recipe", cascade="all, delete-orphan")
 

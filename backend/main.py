@@ -12,12 +12,16 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
+from sqlalchemy import text as _sql_text
 from sqlalchemy.orm import Session
 
+from auth import create_token, get_current_user
 from database import Base, engine, get_db
 from importer import fetch_post
 from models import Media, Recipe
-from schemas import RecipeDetail, RecipeSummary, VideoImportRequest
+from schemas import (
+    LoginRequest, RecipeDetail, RecipeSummary, SuggestImportRequest, VideoImportRequest
+)
 
 load_dotenv()
 
@@ -51,6 +55,15 @@ for _name in ("uvicorn", "uvicorn.access", "uvicorn.error"):
 
 Base.metadata.create_all(bind=engine)
 
+with engine.connect() as _conn:
+    _conn.execute(_sql_text(
+        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS status VARCHAR NOT NULL DEFAULT 'approved'"
+    ))
+    _conn.execute(_sql_text(
+        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS suggested_by VARCHAR"
+    ))
+    _conn.commit()
+
 # Cloudflare R2 (S3-compatible)
 _r2 = boto3.client(
     "s3",
@@ -62,6 +75,21 @@ _r2 = boto3.client(
 )
 R2_BUCKET = os.environ["R2_BUCKET_NAME"]
 R2_PUBLIC_URL = os.environ["R2_PUBLIC_URL"].rstrip("/")
+
+_db_url = os.environ["DATABASE_URL"]
+_db_host = _db_url.split("@")[-1].split("/")[0] if "@" in _db_url else _db_url
+try:
+    with engine.connect() as _probe:
+        _probe.execute(_sql_text("SELECT 1"))
+    logger.info("Database connected: {}", _db_host)
+except Exception as _exc:  # pylint: disable=broad-except
+    logger.error("Database connection FAILED ({}): {}", _db_host, _exc)
+
+try:
+    _r2.head_bucket(Bucket=R2_BUCKET)
+    logger.info("R2 connected: bucket={} account={}...", R2_BUCKET, os.environ["R2_ACCOUNT_ID"][:8])
+except Exception as _exc:  # pylint: disable=broad-except
+    logger.error("R2 connection FAILED (bucket={}): {}", R2_BUCKET, _exc)
 
 
 def _upload_to_r2(file_obj: io.IOBase, filename: str, content_type: str) -> None:
@@ -100,9 +128,16 @@ def _primary_media(recipe: Recipe) -> Optional[Media]:
     return recipe.media[0] if recipe.media else None
 
 
+@app.post("/api/auth/login")
+def login(payload: LoginRequest):
+    if payload.password != os.environ.get("ADMIN_PASSWORD", ""):
+        raise HTTPException(status_code=401, detail="Wrong password")
+    return {"token": create_token()}
+
+
 @app.get("/api/tags", response_model=List[str])
 def list_tags(db: Session = Depends(get_db)):
-    rows = db.query(Recipe.tags).filter(Recipe.tags.isnot(None)).all()
+    rows = db.query(Recipe.tags).filter(Recipe.tags.isnot(None), Recipe.status == "approved").all()
     tags: set[str] = set()
     for (raw,) in rows:
         for t in raw.split(","):
@@ -114,7 +149,7 @@ def list_tags(db: Session = Depends(get_db)):
 
 @app.get("/api/recipes", response_model=List[RecipeSummary])
 def list_recipes(tag: Optional[str] = None, db: Session = Depends(get_db)):
-    query = db.query(Recipe).order_by(Recipe.created_at.desc())
+    query = db.query(Recipe).filter(Recipe.status == "approved").order_by(Recipe.created_at.desc())
     if tag:
         query = query.filter(Recipe.tags.contains(tag))
     recipes = query.all()
@@ -133,6 +168,16 @@ def list_recipes(tag: Optional[str] = None, db: Session = Depends(get_db)):
     return result
 
 
+@app.get("/api/recipes/pending", response_model=List[RecipeDetail])
+def list_pending(
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
+    recipes = db.query(Recipe).filter(Recipe.status == "pending").order_by(Recipe.created_at.asc()).all()
+    logger.debug("Listed {} pending recipes", len(recipes))
+    return recipes
+
+
 @app.get("/api/recipes/{recipe_id}", response_model=RecipeDetail)
 def get_recipe(recipe_id: int, db: Session = Depends(get_db)):
     recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
@@ -143,7 +188,11 @@ def get_recipe(recipe_id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/api/recipes/import", response_model=RecipeDetail)
-async def import_video(payload: VideoImportRequest, db: Session = Depends(get_db)):
+async def import_video(
+    payload: VideoImportRequest,
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
     logger.info("Import request for URL: {}", payload.url)
     try:
         post_data = await fetch_post(payload.url)
@@ -190,6 +239,7 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
     tags: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
 ):
     logger.info("Creating manual recipe title={!r} files={}", title, len(files))
     recipe = Recipe(
@@ -228,6 +278,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     tags: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
 ):
     recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
     if not recipe:
@@ -258,7 +309,11 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
 
 
 @app.delete("/api/recipes/{recipe_id}", status_code=204)
-def delete_recipe(recipe_id: int, db: Session = Depends(get_db)):
+def delete_recipe(
+    recipe_id: int,
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
     recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
@@ -269,3 +324,128 @@ def delete_recipe(recipe_id: int, db: Session = Depends(get_db)):
     db.delete(recipe)
     db.commit()
     logger.info("Deleted recipe id={}", recipe_id)
+
+
+@app.post("/api/preview")
+async def preview_url(payload: VideoImportRequest):
+    logger.info("Preview request for URL: {}", payload.url)
+    try:
+        post_data = await fetch_post(payload.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.error("Preview fetch failed: {}", exc)
+        raise HTTPException(status_code=502, detail=f"Failed to fetch: {exc}") from exc
+    return {
+        "title": post_data.get("title", ""),
+        "description": post_data.get("caption", ""),
+        "source_type": post_data.get("source_type", ""),
+    }
+
+
+@app.get("/api/recipes/pending/count")
+def pending_count(db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
+    count = db.query(Recipe).filter(Recipe.status == "pending").count()
+    return {"count": count}
+
+
+@app.post("/api/recipes/suggest", response_model=RecipeDetail)
+async def suggest_recipe(  # pylint: disable=too-many-arguments,too-many-positional-arguments,too-many-locals
+    title: str = Form(...),
+    description: Optional[str] = Form(None),
+    ingredients: Optional[str] = Form(None),
+    steps: Optional[str] = Form(None),
+    tags: Optional[str] = Form(None),
+    suggested_by: Optional[str] = Form(None),
+    source_url: Optional[str] = Form(None),
+    source_type: Optional[str] = Form(None),
+    files: List[UploadFile] = File(default=[]),
+    db: Session = Depends(get_db),
+):
+    logger.info("Suggestion received title={!r} from={!r}", title, suggested_by)
+    recipe = Recipe(
+        title=title,
+        description=description,
+        ingredients=ingredients,
+        steps=steps,
+        tags=tags,
+        source_url=source_url,
+        source_type=source_type or "manual",
+        status="pending",
+        suggested_by=suggested_by,
+    )
+    db.add(recipe)
+    db.flush()
+
+    for idx, upload in enumerate(files):
+        ext = (upload.filename or "").rsplit(".", 1)[-1].lower()
+        filename = f"suggest_{recipe.id}_{idx}.{ext}"
+        content_type = upload.content_type or mimetypes.guess_type(upload.filename or "")[0] or "application/octet-stream"
+        _upload_to_r2(upload.file, filename, content_type)
+        media_type = "video" if ext in {"mp4", "mov", "avi", "webm"} else "image"
+        db.add(Media(
+            recipe_id=recipe.id, filename=filename,
+            media_type=media_type, is_primary=idx == 0,
+        ))
+
+    db.commit()
+    db.refresh(recipe)
+    return recipe
+
+
+@app.post("/api/recipes/suggest/import", response_model=RecipeDetail)
+async def suggest_import(payload: SuggestImportRequest, db: Session = Depends(get_db)):
+    logger.info("Suggestion import request URL={} from={!r}", payload.url, payload.suggested_by)
+    try:
+        post_data = await fetch_post(payload.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.error("Suggest import failed: {}", exc)
+        raise HTTPException(status_code=502, detail=f"Failed to fetch post: {exc}") from exc
+
+    title = payload.title or post_data["title"]
+    recipe = Recipe(
+        title=title,
+        description=post_data["caption"],
+        source_url=payload.url,
+        source_type=post_data["source_type"],
+        status="pending",
+        suggested_by=payload.suggested_by,
+    )
+    db.add(recipe)
+    db.flush()
+
+    thumb_url = post_data.get("thumbnail_url")
+    if thumb_url:
+        try:
+            resp = _requests.get(thumb_url, timeout=10)
+            resp.raise_for_status()
+            filename = f"suggest_{recipe.id}_thumb.jpg"
+            _upload_to_r2(io.BytesIO(resp.content), filename, "image/jpeg")
+            db.add(Media(
+                recipe_id=recipe.id, filename=filename,
+                media_type="image", is_primary=True,
+            ))
+        except Exception as exc:  # pylint: disable=broad-except
+            logger.warning("Thumbnail upload failed: {}", exc)
+
+    db.commit()
+    db.refresh(recipe)
+    return recipe
+
+
+@app.post("/api/recipes/{recipe_id}/approve", response_model=RecipeDetail)
+def approve_recipe(
+    recipe_id: int,
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    recipe.status = "approved"
+    db.commit()
+    db.refresh(recipe)
+    logger.info("Approved recipe id={}", recipe_id)
+    return recipe

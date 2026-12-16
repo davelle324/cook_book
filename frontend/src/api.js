@@ -1,5 +1,46 @@
 const BASE = "/api";
 
+export function getToken() {
+  return localStorage.getItem("cookbook_token");
+}
+
+export function setToken(token) {
+  localStorage.setItem("cookbook_token", token);
+}
+
+export function clearToken() {
+  localStorage.removeItem("cookbook_token");
+}
+
+export function isLoggedIn() {
+  return Boolean(getToken());
+}
+
+function authHeaders() {
+  const token = getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function handleAuth(res) {
+  if (res.status === 401) {
+    clearToken();
+    window.location.href = "/login";
+    throw new Error("Session expired");
+  }
+  return res;
+}
+
+export async function login(password) {
+  const res = await fetch(`${BASE}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) throw new Error("Wrong password");
+  const data = await res.json();
+  setToken(data.token);
+}
+
 export async function getTags() {
   const res = await fetch(`${BASE}/tags`);
   if (!res.ok) throw new Error("Failed to load tags");
@@ -20,11 +61,11 @@ export async function getRecipe(id) {
 }
 
 export async function importVideo(url, title) {
-  const res = await fetch(`${BASE}/recipes/import`, {
+  const res = await handleAuth(await fetch(`${BASE}/recipes/import`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ url, title: title || undefined }),
-  });
+  }));
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || "Import failed");
@@ -33,10 +74,11 @@ export async function importVideo(url, title) {
 }
 
 export async function createManualRecipe(formData) {
-  const res = await fetch(`${BASE}/recipes/manual`, {
+  const res = await handleAuth(await fetch(`${BASE}/recipes/manual`, {
     method: "POST",
+    headers: authHeaders(),
     body: formData,
-  });
+  }));
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || "Failed to save recipe");
@@ -45,10 +87,11 @@ export async function createManualRecipe(formData) {
 }
 
 export async function updateRecipe(id, formData) {
-  const res = await fetch(`${BASE}/recipes/${id}`, {
+  const res = await handleAuth(await fetch(`${BASE}/recipes/${id}`, {
     method: "PUT",
+    headers: authHeaders(),
     body: formData,
-  });
+  }));
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || "Failed to update recipe");
@@ -57,8 +100,75 @@ export async function updateRecipe(id, formData) {
 }
 
 export async function deleteRecipe(id) {
-  const res = await fetch(`${BASE}/recipes/${id}`, { method: "DELETE" });
+  const res = await handleAuth(await fetch(`${BASE}/recipes/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  }));
   if (!res.ok) throw new Error("Failed to delete recipe");
+}
+
+export async function suggestRecipe(formData) {
+  const res = await fetch(`${BASE}/recipes/suggest`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to submit suggestion");
+  }
+  return res.json();
+}
+
+export async function suggestImport(url, title, suggestedBy) {
+  const res = await fetch(`${BASE}/recipes/suggest/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url, title: title || undefined, suggested_by: suggestedBy || undefined }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to submit suggestion");
+  }
+  return res.json();
+}
+
+export async function getPendingRecipes() {
+  const res = await handleAuth(await fetch(`${BASE}/recipes/pending`, {
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to load pending recipes");
+  return res.json();
+}
+
+export async function approveRecipe(id) {
+  const res = await handleAuth(await fetch(`${BASE}/recipes/${id}/approve`, {
+    method: "POST",
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to approve recipe");
+  return res.json();
+}
+
+export async function previewUrl(url) {
+  const res = await fetch(`${BASE}/preview`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to fetch URL");
+  }
+  return res.json();
+}
+
+export async function getPendingCount() {
+  const res = await fetch(`${BASE}/recipes/pending/count`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) return 0;
+  const data = await res.json();
+  return data.count;
 }
 
 export function mediaUrl(filename) {

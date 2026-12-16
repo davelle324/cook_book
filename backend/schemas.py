@@ -33,6 +33,8 @@ class RecipeDetail(BaseModel):
     source_type: str
     tags: Optional[str] = None
     created_at: datetime
+    status: str = "approved"
+    suggested_by: Optional[str] = None
     media: List[MediaOut] = []
 
     model_config = {"from_attributes": True}
@@ -41,6 +43,16 @@ class RecipeDetail(BaseModel):
 class VideoImportRequest(BaseModel):
     url: str
     title: Optional[str] = None
+
+
+class SuggestImportRequest(BaseModel):
+    url: str
+    title: Optional[str] = None
+    suggested_by: Optional[str] = None
+
+
+class LoginRequest(BaseModel):
+    password: str
 
 
 class ManualRecipeCreate(BaseModel):
