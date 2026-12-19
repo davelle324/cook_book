@@ -101,7 +101,7 @@ const tagStyle = {
 };
 
 export default function RecipeCard({ recipe }) {
-  const { id, title, source_type, created_at, tags } = recipe;
+  const { id, title, source_type, created_at, tags, cookbook } = recipe;
   const date = new Date(created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const tagList = tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : [];
 
@@ -113,6 +113,13 @@ export default function RecipeCard({ recipe }) {
         {tagList.length > 0 && (
           <div style={{ marginTop: "0.35rem", marginBottom: "0.1rem" }}>
             {tagList.map((t) => <span key={t} style={tagStyle}>{t}</span>)}
+          </div>
+        )}
+        {cookbook && (
+          <div style={{ marginTop: "0.4rem", marginBottom: "0.1rem" }}>
+            <span style={{ fontSize: "0.7rem", color: "#8a7f74", fontWeight: 500 }}>
+              📖 {cookbook.name}
+            </span>
           </div>
         )}
         <div style={{ ...S.meta, marginTop: "0.5rem" }}>

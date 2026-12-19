@@ -3,6 +3,22 @@ from typing import List, Optional
 from pydantic import BaseModel
 
 
+class CookbookOut(BaseModel):
+    id: int
+    name: str
+    description: Optional[str] = None
+    is_community: bool
+    created_at: datetime
+    recipe_count: int = 0
+
+    model_config = {"from_attributes": True}
+
+
+class CookbookCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+
+
 class MediaOut(BaseModel):
     id: int
     filename: str
@@ -19,6 +35,7 @@ class RecipeSummary(BaseModel):
     tags: Optional[str] = None
     created_at: datetime
     primary_media: Optional[MediaOut] = None
+    cookbook: Optional[CookbookOut] = None
 
     model_config = {"from_attributes": True}
 
@@ -35,6 +52,7 @@ class RecipeDetail(BaseModel):
     created_at: datetime
     status: str = "approved"
     suggested_by: Optional[str] = None
+    cookbook: Optional[CookbookOut] = None
     media: List[MediaOut] = []
 
     model_config = {"from_attributes": True}

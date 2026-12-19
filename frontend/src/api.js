@@ -149,6 +149,46 @@ export async function approveRecipe(id) {
   return res.json();
 }
 
+export async function getCookbooks() {
+  const res = await fetch(`${BASE}/cookbooks`);
+  if (!res.ok) throw new Error("Failed to load cookbooks");
+  return res.json();
+}
+
+export async function createCookbook(name, description) {
+  const res = await handleAuth(await fetch(`${BASE}/cookbooks`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ name, description }),
+  }));
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to create cookbook");
+  }
+  return res.json();
+}
+
+export async function updateCookbook(id, name, description) {
+  const res = await handleAuth(await fetch(`${BASE}/cookbooks/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ name, description }),
+  }));
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update cookbook");
+  }
+  return res.json();
+}
+
+export async function deleteCookbook(id) {
+  const res = await handleAuth(await fetch(`${BASE}/cookbooks/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to delete cookbook");
+}
+
 export async function previewUrl(url) {
   const res = await fetch(`${BASE}/preview`, {
     method: "POST",

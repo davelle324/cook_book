@@ -16,11 +16,12 @@ from sqlalchemy import text as _sql_text
 from sqlalchemy.orm import Session
 
 from auth import create_token, get_current_user
-from database import Base, engine, get_db
+from database import Base, engine, get_db, SessionLocal
 from importer import fetch_post
-from models import Media, Recipe
+from models import Cookbook, Media, Recipe
 from schemas import (
-    LoginRequest, RecipeDetail, RecipeSummary, SuggestImportRequest, VideoImportRequest
+    CookbookCreate, CookbookOut, LoginRequest, RecipeDetail, RecipeSummary,
+    SuggestImportRequest, VideoImportRequest,
 )
 
 load_dotenv()
@@ -62,7 +63,16 @@ with engine.connect() as _conn:
     _conn.execute(_sql_text(
         "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS suggested_by VARCHAR"
     ))
+    _conn.execute(_sql_text(
+        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cookbook_id INTEGER REFERENCES cookbooks(id)"
+    ))
     _conn.commit()
+
+with SessionLocal() as _seed_session:
+    if not _seed_session.query(Cookbook).filter(Cookbook.is_community.is_(True)).first():
+        _seed_session.add(Cookbook(name="Community Cookbook", is_community=True))
+        _seed_session.commit()
+        logger.info("Created Community Cookbook")
 
 # Cloudflare R2 (S3-compatible)
 _r2 = boto3.client(
@@ -148,12 +158,21 @@ def list_tags(db: Session = Depends(get_db)):
 
 
 @app.get("/api/recipes", response_model=List[RecipeSummary])
-def list_recipes(tag: Optional[str] = None, db: Session = Depends(get_db)):
+def list_recipes(
+    tag: Optional[str] = None,
+    cookbook_id: Optional[int] = None,
+    q: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
     query = db.query(Recipe).filter(Recipe.status == "approved").order_by(Recipe.created_at.desc())
     if tag:
         query = query.filter(Recipe.tags.contains(tag))
+    if cookbook_id is not None:
+        query = query.filter(Recipe.cookbook_id == cookbook_id)
+    if q:
+        query = query.filter(Recipe.title.ilike(f"%{q}%"))
     recipes = query.all()
-    logger.debug("Listed {} recipes (tag={!r})", len(recipes), tag)
+    logger.debug("Listed {} recipes (tag={!r} cookbook_id={} q={!r})", len(recipes), tag, cookbook_id, q)
     result = []
     for r in recipes:
         summary = RecipeSummary(
@@ -163,6 +182,7 @@ def list_recipes(tag: Optional[str] = None, db: Session = Depends(get_db)):
             tags=r.tags,
             created_at=r.created_at,
             primary_media=_primary_media(r),
+            cookbook=r.cookbook,
         )
         result.append(summary)
     return result
@@ -237,11 +257,13 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
     ingredients: Optional[str] = Form(None),
     steps: Optional[str] = Form(None),
     tags: Optional[str] = Form(None),
+    cookbook_id_str: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     _: bool = Depends(get_current_user),
 ):
     logger.info("Creating manual recipe title={!r} files={}", title, len(files))
+    cookbook_id = int(cookbook_id_str) if cookbook_id_str and cookbook_id_str.isdigit() else None
     recipe = Recipe(
         title=title,
         description=description,
@@ -249,6 +271,7 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
         steps=steps,
         tags=tags,
         source_type="manual",
+        cookbook_id=cookbook_id,
     )
     db.add(recipe)
     db.flush()
@@ -276,6 +299,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     ingredients: Optional[str] = Form(None),
     steps: Optional[str] = Form(None),
     tags: Optional[str] = Form(None),
+    cookbook_id_str: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     _: bool = Depends(get_current_user),
@@ -290,6 +314,8 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     recipe.ingredients = ingredients
     recipe.steps = steps
     recipe.tags = tags
+    if cookbook_id_str is not None:
+        recipe.cookbook_id = int(cookbook_id_str) if cookbook_id_str.isdigit() else None
 
     existing_count = len(recipe.media)
     for idx, upload in enumerate(files):
@@ -435,6 +461,52 @@ async def suggest_import(payload: SuggestImportRequest, db: Session = Depends(ge
     return recipe
 
 
+@app.get("/api/cookbooks", response_model=List[CookbookOut])
+def list_cookbooks(db: Session = Depends(get_db)):
+    return db.query(Cookbook).order_by(Cookbook.is_community.desc(), Cookbook.name).all()
+
+
+@app.post("/api/cookbooks", response_model=CookbookOut)
+def create_cookbook(payload: CookbookCreate, db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
+    cookbook = Cookbook(name=payload.name, description=payload.description)
+    db.add(cookbook)
+    db.commit()
+    db.refresh(cookbook)
+    logger.info("Created cookbook name={!r}", cookbook.name)
+    return cookbook
+
+
+@app.put("/api/cookbooks/{cookbook_id}", response_model=CookbookOut)
+def update_cookbook(
+    cookbook_id: int,
+    payload: CookbookCreate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
+    cookbook = db.query(Cookbook).filter(Cookbook.id == cookbook_id).first()
+    if not cookbook:
+        raise HTTPException(status_code=404, detail="Cookbook not found")
+    if not cookbook.is_community:
+        cookbook.name = payload.name
+    cookbook.description = payload.description
+    db.commit()
+    db.refresh(cookbook)
+    return cookbook
+
+
+@app.delete("/api/cookbooks/{cookbook_id}", status_code=204)
+def delete_cookbook(cookbook_id: int, db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
+    cookbook = db.query(Cookbook).filter(Cookbook.id == cookbook_id).first()
+    if not cookbook:
+        raise HTTPException(status_code=404, detail="Cookbook not found")
+    if cookbook.is_community:
+        raise HTTPException(status_code=400, detail="Cannot delete the Community Cookbook")
+    db.query(Recipe).filter(Recipe.cookbook_id == cookbook_id).update({"cookbook_id": None})
+    db.delete(cookbook)
+    db.commit()
+    logger.info("Deleted cookbook id={}", cookbook_id)
+
+
 @app.post("/api/recipes/{recipe_id}/approve", response_model=RecipeDetail)
 def approve_recipe(
     recipe_id: int,
@@ -444,8 +516,11 @@ def approve_recipe(
     recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
     if not recipe:
         raise HTTPException(status_code=404, detail="Recipe not found")
+    community = db.query(Cookbook).filter(Cookbook.is_community.is_(True)).first()
     recipe.status = "approved"
+    if community:
+        recipe.cookbook_id = community.id
     db.commit()
     db.refresh(recipe)
-    logger.info("Approved recipe id={}", recipe_id)
+    logger.info("Approved recipe id={} → cookbook_id={}", recipe_id, recipe.cookbook_id)
     return recipe

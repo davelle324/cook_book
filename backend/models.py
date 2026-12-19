@@ -4,6 +4,22 @@ from sqlalchemy.orm import relationship
 from database import Base
 
 
+class Cookbook(Base):  # pylint: disable=too-few-public-methods
+    __tablename__ = "cookbooks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, nullable=False, unique=True)
+    description = Column(String, nullable=True)
+    is_community = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    recipes = relationship("Recipe", back_populates="cookbook")
+
+    @property
+    def recipe_count(self):
+        return sum(1 for r in self.recipes if r.status == "approved")
+
+
 class Recipe(Base):  # pylint: disable=too-few-public-methods
     __tablename__ = "recipes"
 
@@ -18,7 +34,9 @@ class Recipe(Base):  # pylint: disable=too-few-public-methods
     created_at = Column(DateTime, default=datetime.utcnow)
     status = Column(String, nullable=False, default="approved")
     suggested_by = Column(String, nullable=True)
+    cookbook_id = Column(Integer, ForeignKey("cookbooks.id"), nullable=True)
 
+    cookbook = relationship("Cookbook", back_populates="recipes")
     media = relationship("Media", back_populates="recipe", cascade="all, delete-orphan")
 
 

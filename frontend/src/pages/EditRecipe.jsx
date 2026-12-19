@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import TagPicker from "../components/TagPicker";
+import CookbookPicker from "../components/CookbookPicker";
 import { getRecipe, updateRecipe, mediaUrl } from "../api";
 
 const S = {
@@ -26,7 +27,7 @@ export default function EditRecipe() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [recipe, setRecipe] = useState(null);
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null });
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -40,6 +41,7 @@ export default function EditRecipe() {
         ingredients: r.ingredients || "",
         steps: r.steps || "",
         tags: r.tags || "",
+        cookbook_id: r.cookbook ? String(r.cookbook.id) : null,
       });
     }).catch(() => setError("Recipe not found."));
   }, [id]);
@@ -56,6 +58,7 @@ export default function EditRecipe() {
     if (fields.ingredients) fd.append("ingredients", fields.ingredients);
     if (fields.steps) fd.append("steps", fields.steps);
     if (fields.tags) fd.append("tags", fields.tags);
+    fd.append("cookbook_id_str", fields.cookbook_id || "");
     for (const f of files) fd.append("files", f);
     try {
       await updateRecipe(id, fd);
@@ -97,6 +100,10 @@ export default function EditRecipe() {
         <div style={S.field}>
           <label style={S.label}>Tags <span style={S.optional}>optional</span></label>
           <TagPicker value={fields.tags} onChange={(v) => setFields((f) => ({ ...f, tags: v }))} />
+        </div>
+        <div style={S.field}>
+          <label style={S.label}>Cookbook <span style={S.optional}>optional</span></label>
+          <CookbookPicker value={fields.cookbook_id} onChange={(v) => setFields((f) => ({ ...f, cookbook_id: v }))} />
         </div>
 
         {recipe.media.length > 0 && (

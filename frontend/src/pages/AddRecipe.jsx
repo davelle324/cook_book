@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import VideoImport from "../components/InstagramImport";
 import TagPicker from "../components/TagPicker";
+import CookbookPicker from "../components/CookbookPicker";
 import { createManualRecipe } from "../api";
 
 const S = {
@@ -52,7 +53,7 @@ function ManualForm() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null });
   const [files, setFiles] = useState([]);
 
   const set = (key) => (e) => setFields((f) => ({ ...f, [key]: e.target.value }));
@@ -67,6 +68,7 @@ function ManualForm() {
     if (fields.ingredients) fd.append("ingredients", fields.ingredients);
     if (fields.steps) fd.append("steps", fields.steps);
     if (fields.tags) fd.append("tags", fields.tags);
+    if (fields.cookbook_id) fd.append("cookbook_id_str", fields.cookbook_id);
     for (const f of files) fd.append("files", f);
     try {
       const recipe = await createManualRecipe(fd);
@@ -101,6 +103,10 @@ function ManualForm() {
       <div style={S.field}>
         <label style={S.label}>Tags <span style={S.optional}>optional</span></label>
         <TagPicker value={fields.tags} onChange={(v) => setFields((f) => ({ ...f, tags: v }))} />
+      </div>
+      <div style={S.field}>
+        <label style={S.label}>Cookbook <span style={S.optional}>optional</span></label>
+        <CookbookPicker value={fields.cookbook_id} onChange={(v) => setFields((f) => ({ ...f, cookbook_id: v }))} />
       </div>
       <div style={S.field}>
         <label style={S.label}>Photos / Videos <span style={S.optional}>optional</span></label>

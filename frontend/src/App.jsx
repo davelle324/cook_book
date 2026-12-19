@@ -7,6 +7,7 @@ import EditRecipe from "./pages/EditRecipe";
 import Login from "./pages/Login";
 import SuggestRecipe from "./pages/SuggestRecipe";
 import Pending from "./pages/Pending";
+import Cookbooks from "./pages/Cookbooks";
 import { clearToken, isLoggedIn, getPendingCount } from "./api";
 
 const S = {
@@ -102,6 +103,7 @@ function Nav() {
       <div style={S.navRight}>
         {loggedIn ? (
           <>
+            <Link to="/cookbooks" style={S.pendingBtn}>Cookbooks</Link>
             <Link to="/pending" style={S.pendingBtn}>
               Pending{pendingCount > 0 && (
                 <span style={{
@@ -140,6 +142,7 @@ export default function App() {
           <Route path="/add" element={<ProtectedRoute><AddRecipe /></ProtectedRoute>} />
           <Route path="/recipe/:id/edit" element={<ProtectedRoute><EditRecipe /></ProtectedRoute>} />
           <Route path="/pending" element={<ProtectedRoute><Pending /></ProtectedRoute>} />
+          <Route path="/cookbooks" element={<ProtectedRoute><Cookbooks /></ProtectedRoute>} />
         </Routes>
       </main>
     </BrowserRouter>
