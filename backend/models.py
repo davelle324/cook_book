@@ -34,6 +34,7 @@ class Recipe(Base):  # pylint: disable=too-few-public-methods
     created_at = Column(DateTime, default=datetime.utcnow)
     status = Column(String, nullable=False, default="approved")
     suggested_by = Column(String, nullable=True)
+    time_minutes = Column(Integer, nullable=True)
     cookbook_id = Column(Integer, ForeignKey("cookbooks.id"), nullable=True)
 
     cookbook = relationship("Cookbook", back_populates="recipes")

@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteRecipe, getRecipe, isLoggedIn, mediaUrl } from "../api";
+import { formatTime } from "../utils";
+
+function useIsMobile() {
+  const [mobile, setMobile] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const fn = () => setMobile(window.innerWidth < 768);
+    window.addEventListener("resize", fn);
+    return () => window.removeEventListener("resize", fn);
+  }, []);
+  return mobile;
+}
 
 const BADGE_COLORS = {
   instagram: { background: "#fce8f3", color: "#9b2c6a" },
@@ -85,6 +96,7 @@ function MediaPane({ recipe }) {
 }
 
 export default function RecipeDetail() {
+  const isMobile = useIsMobile();
   const { id } = useParams();
   const navigate = useNavigate();
   const [recipe, setRecipe] = useState(null);
@@ -124,13 +136,18 @@ export default function RecipeDetail() {
   return (
     <>
       <Link to="/" style={S.back} className="back-link">← All recipes</Link>
-      <div style={S.layout}>
+      <div style={isMobile ? { display: "flex", flexDirection: "column", gap: "1.5rem" } : S.layout}>
         <div><MediaPane recipe={recipe} /></div>
         <div>
           <span style={S.badge(recipe.source_type)}>
             {{ instagram: "Instagram", youtube: "YouTube", manual: "Manual" }[recipe.source_type] ?? "URL"}
           </span>
           <h1 style={S.title}>{recipe.title}</h1>
+          {formatTime(recipe.time_minutes) && (
+            <p style={{ fontSize: "0.9rem", color: "#8a7f74", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              ⏱ {formatTime(recipe.time_minutes)}
+            </p>
+          )}
 
           {recipe.tags && (
             <div style={{ marginBottom: "1rem", display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>

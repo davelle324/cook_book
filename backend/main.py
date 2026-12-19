@@ -66,6 +66,9 @@ with engine.connect() as _conn:
     _conn.execute(_sql_text(
         "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cookbook_id INTEGER REFERENCES cookbooks(id)"
     ))
+    _conn.execute(_sql_text(
+        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS time_minutes INTEGER"
+    ))
     _conn.commit()
 
 with SessionLocal() as _seed_session:
@@ -183,6 +186,7 @@ def list_recipes(
             created_at=r.created_at,
             primary_media=_primary_media(r),
             cookbook=r.cookbook,
+            time_minutes=r.time_minutes,
         )
         result.append(summary)
     return result
@@ -258,12 +262,14 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
     steps: Optional[str] = Form(None),
     tags: Optional[str] = Form(None),
     cookbook_id_str: Optional[str] = Form(None),
+    time_minutes_str: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     _: bool = Depends(get_current_user),
 ):
     logger.info("Creating manual recipe title={!r} files={}", title, len(files))
     cookbook_id = int(cookbook_id_str) if cookbook_id_str and cookbook_id_str.isdigit() else None
+    time_minutes = int(time_minutes_str) if time_minutes_str and time_minutes_str.isdigit() else None
     recipe = Recipe(
         title=title,
         description=description,
@@ -272,6 +278,7 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
         tags=tags,
         source_type="manual",
         cookbook_id=cookbook_id,
+        time_minutes=time_minutes,
     )
     db.add(recipe)
     db.flush()
@@ -300,6 +307,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     steps: Optional[str] = Form(None),
     tags: Optional[str] = Form(None),
     cookbook_id_str: Optional[str] = Form(None),
+    time_minutes_str: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     _: bool = Depends(get_current_user),
@@ -316,6 +324,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     recipe.tags = tags
     if cookbook_id_str is not None:
         recipe.cookbook_id = int(cookbook_id_str) if cookbook_id_str.isdigit() else None
+    recipe.time_minutes = int(time_minutes_str) if time_minutes_str and time_minutes_str.isdigit() else None
 
     existing_count = len(recipe.media)
     for idx, upload in enumerate(files):

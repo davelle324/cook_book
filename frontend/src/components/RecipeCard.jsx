@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { mediaUrl } from "../api";
+import { formatTime } from "../utils";
 
 const BADGE_COLORS = {
   instagram: { background: "#fce8f3", color: "#9b2c6a" },
@@ -101,7 +102,7 @@ const tagStyle = {
 };
 
 export default function RecipeCard({ recipe }) {
-  const { id, title, source_type, created_at, tags, cookbook } = recipe;
+  const { id, title, source_type, created_at, tags, cookbook, time_minutes } = recipe;
   const date = new Date(created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const tagList = tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : [];
 
@@ -124,7 +125,12 @@ export default function RecipeCard({ recipe }) {
         )}
         <div style={{ ...S.meta, marginTop: "0.5rem" }}>
           {badge(source_type)}
-          <span style={S.date}>{date}</span>
+          <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            {formatTime(time_minutes) && (
+              <span style={{ fontSize: "0.75rem", color: "#8a7f74" }}>⏱ {formatTime(time_minutes)}</span>
+            )}
+            <span style={S.date}>{date}</span>
+          </span>
         </div>
       </div>
     </Link>

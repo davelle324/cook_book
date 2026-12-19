@@ -53,7 +53,7 @@ function ManualForm() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "" });
   const [files, setFiles] = useState([]);
 
   const set = (key) => (e) => setFields((f) => ({ ...f, [key]: e.target.value }));
@@ -69,6 +69,7 @@ function ManualForm() {
     if (fields.steps) fd.append("steps", fields.steps);
     if (fields.tags) fd.append("tags", fields.tags);
     if (fields.cookbook_id) fd.append("cookbook_id_str", fields.cookbook_id);
+    if (fields.time_minutes) fd.append("time_minutes_str", fields.time_minutes);
     for (const f of files) fd.append("files", f);
     try {
       const recipe = await createManualRecipe(fd);
@@ -107,6 +108,14 @@ function ManualForm() {
       <div style={S.field}>
         <label style={S.label}>Cookbook <span style={S.optional}>optional</span></label>
         <CookbookPicker value={fields.cookbook_id} onChange={(v) => setFields((f) => ({ ...f, cookbook_id: v }))} />
+      </div>
+      <div style={S.field}>
+        <label style={S.label}>Total time <span style={S.optional}>optional</span></label>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <input style={{ ...S.input, width: "100px" }} type="number" min="1" max="9999" placeholder="45"
+            value={fields.time_minutes} onChange={set("time_minutes")} />
+          <span style={{ fontSize: "0.875rem", color: "#8a7f74" }}>minutes</span>
+        </div>
       </div>
       <div style={S.field}>
         <label style={S.label}>Photos / Videos <span style={S.optional}>optional</span></label>

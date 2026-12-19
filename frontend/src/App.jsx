@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Home from "./pages/Home";
 import RecipeDetail from "./pages/RecipeDetail";
@@ -15,7 +15,7 @@ const S = {
     background: "rgba(255,255,255,0.92)",
     backdropFilter: "blur(8px)",
     borderBottom: "1px solid #e8e0d6",
-    padding: "0 2rem",
+    padding: "0 1.25rem",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
@@ -81,50 +81,106 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+function useIsMobile() {
+  const [mobile, setMobile] = useState(() => window.innerWidth < 640);
+  useEffect(() => {
+    const fn = () => setMobile(window.innerWidth < 640);
+    window.addEventListener("resize", fn);
+    return () => window.removeEventListener("resize", fn);
+  }, []);
+  return mobile;
+}
+
 function Nav() {
   const location = useLocation();
+  const isMobile = useIsMobile();
   const loggedIn = isLoggedIn();
   const navigate = useNavigate();
   const [pendingCount, setPendingCount] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     if (!loggedIn) return;
     getPendingCount().then(setPendingCount).catch(() => {});
   }, [loggedIn, location.pathname]);
 
+  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
   function handleLogout() {
     clearToken();
     navigate("/");
   }
 
-  return (
-    <nav style={S.nav}>
-      <Link to="/" style={S.brand} className="nav-brand">🍴 My Cookbook</Link>
-      <div style={S.navRight}>
-        {loggedIn ? (
-          <>
-            <Link to="/cookbooks" style={S.pendingBtn}>Cookbooks</Link>
-            <Link to="/pending" style={S.pendingBtn}>
-              Pending{pendingCount > 0 && (
-                <span style={{
-                  marginLeft: "6px", background: "#c45c26", color: "#fff",
-                  borderRadius: "999px", fontSize: "0.7rem", fontWeight: 700,
-                  padding: "1px 6px", verticalAlign: "middle",
-                }}>
-                  {pendingCount}
-                </span>
-              )}
-            </Link>
-            <Link to="/add" style={S.addBtn} className="nav-add-btn">+ Add Recipe</Link>
-            <button style={S.logoutBtn} onClick={handleLogout}>Sign out</button>
-          </>
-        ) : (
-          <>
-            <Link to="/suggest" style={S.addBtn}>Suggest a Recipe</Link>
-            <Link to="/login" style={S.loginLink}>Sign in</Link>
-          </>
+  const desktopLinks = loggedIn ? (
+    <>
+      <Link to="/cookbooks" style={S.pendingBtn}>Cookbooks</Link>
+      <Link to="/pending" style={S.pendingBtn}>
+        Pending{pendingCount > 0 && (
+          <span style={{ marginLeft: "6px", background: "#c45c26", color: "#fff", borderRadius: "999px", fontSize: "0.7rem", fontWeight: 700, padding: "1px 6px", verticalAlign: "middle" }}>
+            {pendingCount}
+          </span>
         )}
-      </div>
+      </Link>
+      <Link to="/add" style={S.addBtn} className="nav-add-btn">+ Add Recipe</Link>
+      <button style={S.logoutBtn} onClick={handleLogout}>Sign out</button>
+    </>
+  ) : (
+    <>
+      <Link to="/suggest" style={S.addBtn}>Suggest a Recipe</Link>
+      <Link to="/login" style={S.loginLink}>Sign in</Link>
+    </>
+  );
+
+  return (
+    <nav style={S.nav} ref={menuRef}>
+      <Link to="/" style={S.brand} className="nav-brand">🍴 Davelle's Cookbook</Link>
+
+      {isMobile ? (
+        <div style={{ position: "relative" }}>
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            style={{ background: "none", border: "1.5px solid #e8e0d6", borderRadius: "8px", padding: "0.4rem 0.65rem", cursor: "pointer", fontSize: "1.1rem", lineHeight: 1 }}
+            aria-label="Menu"
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
+          {menuOpen && (
+            <div style={{
+              position: "absolute", top: "calc(100% + 0.5rem)", right: 0,
+              background: "#fff", border: "1px solid #e8e0d6", borderRadius: "12px",
+              boxShadow: "0 4px 16px rgba(44,36,32,0.12)",
+              padding: "0.75rem", display: "flex", flexDirection: "column", gap: "0.5rem", minWidth: "180px", zIndex: 200,
+            }}>
+              {loggedIn ? (
+                <>
+                  <Link to="/cookbooks" style={{ ...S.pendingBtn, textAlign: "center" }}>Cookbooks</Link>
+                  <Link to="/pending" style={{ ...S.pendingBtn, textAlign: "center" }}>
+                    Pending{pendingCount > 0 && ` (${pendingCount})`}
+                  </Link>
+                  <Link to="/add" style={{ ...S.addBtn, textAlign: "center" }}>+ Add Recipe</Link>
+                  <button style={{ ...S.logoutBtn, width: "100%" }} onClick={handleLogout}>Sign out</button>
+                </>
+              ) : (
+                <>
+                  <Link to="/suggest" style={{ ...S.addBtn, textAlign: "center" }}>Suggest a Recipe</Link>
+                  <Link to="/login" style={{ ...S.loginLink, textAlign: "center" }}>Sign in</Link>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div style={S.navRight}>{desktopLinks}</div>
+      )}
     </nav>
   );
 }

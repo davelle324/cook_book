@@ -34,6 +34,7 @@ class RecipeSummary(BaseModel):
     source_type: str
     tags: Optional[str] = None
     created_at: datetime
+    time_minutes: Optional[int] = None
     primary_media: Optional[MediaOut] = None
     cookbook: Optional[CookbookOut] = None
 
@@ -52,6 +53,7 @@ class RecipeDetail(BaseModel):
     created_at: datetime
     status: str = "approved"
     suggested_by: Optional[str] = None
+    time_minutes: Optional[int] = None
     cookbook: Optional[CookbookOut] = None
     media: List[MediaOut] = []
 
