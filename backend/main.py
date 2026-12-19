@@ -361,6 +361,17 @@ def delete_recipe(
     logger.info("Deleted recipe id={}", recipe_id)
 
 
+@app.delete("/api/media/{media_id}", status_code=204)
+def delete_media(media_id: int, db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
+    media = db.query(Media).filter(Media.id == media_id).first()
+    if not media:
+        raise HTTPException(status_code=404, detail="Media not found")
+    _delete_from_r2(media.filename)
+    db.delete(media)
+    db.commit()
+    logger.info("Deleted media id={}", media_id)
+
+
 @app.post("/api/preview")
 async def preview_url(payload: VideoImportRequest):
     logger.info("Preview request for URL: {}", payload.url)

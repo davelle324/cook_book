@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import TagPicker from "../components/TagPicker";
 import CookbookPicker from "../components/CookbookPicker";
-import { getRecipe, updateRecipe, mediaUrl } from "../api";
+import { getRecipe, updateRecipe, deleteMedia, mediaUrl } from "../api";
 
 const S = {
   back: { textDecoration: "none", color: "#8a7f74", fontSize: "0.875rem", display: "inline-flex", alignItems: "center", gap: "0.3rem", marginBottom: "2rem" },
@@ -120,11 +120,30 @@ export default function EditRecipe() {
           <div style={S.field}>
             <label style={S.label}>Existing media</label>
             <div style={S.existingMedia}>
-              {recipe.media.map((m) =>
-                m.media_type === "video"
-                  ? <video key={m.id} src={mediaUrl(m.filename)} style={S.thumb} muted />
-                  : <img key={m.id} src={mediaUrl(m.filename)} alt="" style={S.thumb} />
-              )}
+              {recipe.media.map((m) => (
+                <div key={m.id} style={{ position: "relative" }}>
+                  {m.media_type === "video"
+                    ? <video src={mediaUrl(m.filename)} style={S.thumb} muted />
+                    : <img src={mediaUrl(m.filename)} alt="" style={S.thumb} />
+                  }
+                  <button
+                    type="button"
+                    title="Remove"
+                    onClick={async () => {
+                      if (!window.confirm("Remove this photo?")) return;
+                      await deleteMedia(m.id);
+                      setRecipe((r) => ({ ...r, media: r.media.filter((x) => x.id !== m.id) }));
+                    }}
+                    style={{
+                      position: "absolute", top: "-8px", right: "-8px",
+                      background: "#c0392b", border: "none", borderRadius: "50%",
+                      width: "26px", height: "26px", color: "#fff", fontSize: "0.75rem",
+                      cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+                      touchAction: "manipulation",
+                    }}
+                  >✕</button>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -134,12 +153,27 @@ export default function EditRecipe() {
           <label style={S.fileWrap}>
             <div style={{ fontSize: "1.5rem", marginBottom: "0.3rem" }}>📷</div>
             <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "#6b5e58" }}>
-              {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""} selected` : "Click to upload"}
+              {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""} queued — click to add more` : "Click to upload"}
             </div>
-            <p style={S.fileHint}>Appended to existing media</p>
+            <p style={S.fileHint}>Select multiple files at once, or click again to add more</p>
             <input type="file" accept="image/*,video/*" multiple style={{ display: "none" }}
-              onChange={(e) => setFiles(Array.from(e.target.files))} />
+              onChange={(e) => setFiles((prev) => [...prev, ...Array.from(e.target.files)])} />
           </label>
+          {files.length > 0 && (
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
+              {files.map((f, i) => (
+                <div key={i} style={{ position: "relative" }}>
+                  <div style={{ fontSize: "0.72rem", color: "#6b5e58", background: "#f5ebe3", borderRadius: "6px", padding: "3px 8px", maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {f.name}
+                  </div>
+                  <button onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+                    style={{ position: "absolute", top: "-6px", right: "-6px", background: "#e8e0d6", border: "none", borderRadius: "50%", width: "16px", height: "16px", cursor: "pointer", fontSize: "0.6rem", lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    ✕
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {error && <p style={S.error}>{error}</p>}

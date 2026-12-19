@@ -10,7 +10,7 @@ load_dotenv()
 DATABASE_URL = os.environ["DATABASE_URL"]
 
 # Vercel runs as serverless functions — use NullPool to avoid exhausting Neon's connection limit
-_pool_kwargs = {"poolclass": NullPool} if os.environ.get("VERCEL") else {}
+_pool_kwargs = {"poolclass": NullPool} if os.environ.get("VERCEL") else {"pool_pre_ping": True}
 engine = create_engine(DATABASE_URL, **_pool_kwargs)
 SessionLocal = sessionmaker(  # pylint: disable=invalid-name
     autocommit=False, autoflush=False, bind=engine

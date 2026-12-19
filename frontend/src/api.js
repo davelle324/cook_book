@@ -99,6 +99,14 @@ export async function updateRecipe(id, formData) {
   return res.json();
 }
 
+export async function deleteMedia(id) {
+  const res = await handleAuth(await fetch(`${BASE}/media/${id}`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to delete media");
+}
+
 export async function deleteRecipe(id) {
   const res = await handleAuth(await fetch(`${BASE}/recipes/${id}`, {
     method: "DELETE",

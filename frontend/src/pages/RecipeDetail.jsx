@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { deleteRecipe, getRecipe, isLoggedIn, mediaUrl } from "../api";
 import { formatTime } from "../utils";
@@ -63,36 +63,119 @@ function instagramShortcode(url) {
   return m ? m[1] : null;
 }
 
+const thumbBtn = (active) => ({
+  padding: 0, border: `2px solid ${active ? "#c45c26" : "transparent"}`,
+  borderRadius: "8px", cursor: "pointer", background: "none",
+  outline: "none", transition: "border-color 0.15s", flexShrink: 0,
+});
+const thumbStyle = { width: "72px", height: "56px", objectFit: "cover", borderRadius: "6px", display: "block" };
+
+function Lightbox({ src, type, onClose }) {
+  useEffect(() => {
+    const fn = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", fn);
+    return () => window.removeEventListener("keydown", fn);
+  }, [onClose]);
+
+  return (
+    <div onClick={onClose} style={{
+      position: "fixed", inset: 0, background: "rgba(0,0,0,0.88)",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      zIndex: 1000, cursor: "zoom-out",
+    }}>
+      {type === "video"
+        ? <video src={src} controls autoPlay onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: "92vw", maxHeight: "92vh", borderRadius: "8px" }} />
+        : <img src={src} alt="" onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: "92vw", maxHeight: "92vh", objectFit: "contain", borderRadius: "8px" }} />
+      }
+      <button onClick={onClose} style={{
+        position: "fixed", top: "1.25rem", right: "1.25rem",
+        background: "rgba(255,255,255,0.15)", border: "none", borderRadius: "50%",
+        width: "36px", height: "36px", color: "#fff", fontSize: "1.1rem",
+        cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center",
+      }}>✕</button>
+    </div>
+  );
+}
+
+function MediaStrip({ media, selected, onSelect, onLightbox }) {
+  if (media.length === 0) return null;
+  const handler = onLightbox
+    ? (m) => onLightbox({ src: mediaUrl(m.filename), type: m.media_type })
+    : onSelect;
+  return (
+    <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem", flexWrap: "wrap" }}>
+      {media.map((m) => (
+        <button key={m.id} style={thumbBtn(m.id === selected?.id)} onClick={() => handler(m)}>
+          {m.media_type === "video"
+            ? <video src={mediaUrl(m.filename)} style={{ ...thumbStyle, pointerEvents: "none" }} muted />
+            : <img src={mediaUrl(m.filename)} alt="" style={thumbStyle} />
+          }
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function MediaPane({ recipe }) {
-  const primary = recipe.media.find((m) => m.is_primary) || recipe.media[0];
+  const defaultMedia = recipe.media.find((m) => m.is_primary) || recipe.media[0] || null;
+  const [selected, setSelected] = useState(defaultMedia);
+  const [lightbox, setLightbox] = useState(null);
 
-  if (recipe.source_type === "youtube") {
-    const vid = youtubeId(recipe.source_url);
-    if (vid) return (
-      <div style={S.embedWrap}>
-        <iframe style={S.embed} src={`https://www.youtube.com/embed/${vid}`} title={recipe.title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+  useEffect(() => {
+    setSelected(recipe.media.find((m) => m.is_primary) || recipe.media[0] || null);
+  }, [recipe.id]);
+
+  const youtubeVid = recipe.source_type === "youtube" ? youtubeId(recipe.source_url) : null;
+  const igCode = recipe.source_type === "instagram" ? instagramShortcode(recipe.source_url) : null;
+
+  const closeLightbox = () => setLightbox(null);
+
+  if (youtubeVid) {
+    return (
+      <div>
+        <div style={S.embedWrap}>
+          <iframe style={S.embed} src={`https://www.youtube.com/embed/${youtubeVid}`} title={recipe.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+        </div>
+        <MediaStrip media={recipe.media} selected={null} onLightbox={setLightbox} />
+        {lightbox && <Lightbox {...lightbox} onClose={closeLightbox} />}
       </div>
     );
   }
 
-  if (recipe.source_type === "instagram") {
-    const sc = instagramShortcode(recipe.source_url);
-    if (sc) return (
-      <div style={{ ...S.embedWrap, paddingBottom: "120%", background: "#fafafa" }}>
-        <iframe style={S.embed} src={`https://www.instagram.com/p/${sc}/embed/`}
-          title={recipe.title} allowFullScreen scrolling="no" />
+  if (igCode) {
+    return (
+      <div>
+        <div style={{ ...S.embedWrap, paddingBottom: "120%", background: "#fafafa" }}>
+          <iframe style={S.embed} src={`https://www.instagram.com/p/${igCode}/embed/`}
+            title={recipe.title} allowFullScreen scrolling="no" />
+        </div>
+        <MediaStrip media={recipe.media} selected={null} onLightbox={setLightbox} />
+        {lightbox && <Lightbox {...lightbox} onClose={closeLightbox} />}
       </div>
     );
   }
 
-  if (primary) {
-    return primary.media_type === "video"
-      ? <video src={mediaUrl(primary.filename)} style={S.media} controls />
-      : <img src={mediaUrl(primary.filename)} alt={recipe.title} style={S.media} />;
-  }
+  if (!selected) return <div style={S.placeholder}>🍽️</div>;
 
-  return <div style={S.placeholder}>🍽️</div>;
+  return (
+    <div>
+      <div onClick={() => setLightbox({ src: mediaUrl(selected.filename), type: selected.media_type })}
+        style={{ cursor: "zoom-in" }}>
+        {selected.media_type === "video"
+          ? <video key={selected.id} src={mediaUrl(selected.filename)} style={S.media} controls
+              onClick={(e) => e.stopPropagation()} />
+          : <img key={selected.id} src={mediaUrl(selected.filename)} alt={recipe.title} style={S.media} />
+        }
+      </div>
+      {recipe.media.length > 1 && (
+        <MediaStrip media={recipe.media} selected={selected} onSelect={setSelected} />
+      )}
+      {lightbox && <Lightbox {...lightbox} onClose={closeLightbox} />}
+    </div>
+  );
 }
 
 export default function RecipeDetail() {
