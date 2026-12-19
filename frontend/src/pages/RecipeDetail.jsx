@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { deleteRecipe, getRecipe, mediaUrl } from "../api";
+import { deleteRecipe, getRecipe, isLoggedIn, mediaUrl } from "../api";
 
 const BADGE_COLORS = {
   instagram: { background: "#fce8f3", color: "#9b2c6a" },
@@ -165,8 +165,10 @@ export default function RecipeDetail() {
                 View original ↗
               </a>
             )}
-            <Link to={`/recipe/${recipe.id}/edit`} style={S.editBtn} className="btn-ghost">Edit</Link>
-            <button style={S.deleteBtn} className="delete-btn" onClick={handleDelete}>Delete</button>
+            {isLoggedIn() && <>
+              <Link to={`/recipe/${recipe.id}/edit`} style={S.editBtn} className="btn-ghost">Edit</Link>
+              <button style={S.deleteBtn} className="delete-btn" onClick={handleDelete}>Delete</button>
+            </>}
           </div>
         </div>
       </div>
