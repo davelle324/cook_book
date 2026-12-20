@@ -1,9 +1,30 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+:root {
+  --c-bg: #faf8f4;
+  --c-surface: #ffffff;
+  --c-surface-alt: #faf8f4;
+  --c-text: #2c2420;
+  --c-text-secondary: #4a3f3a;
+  --c-text-muted: #8a7f74;
+  --c-text-faint: #a89c95;
+  --c-border: #e8e0d6;
+  --c-border-light: #f0ebe6;
+  --c-accent: #c45c26;
+  --c-accent-hover: #a84d1f;
+  --c-input-bg: #ffffff;
+  --c-tag-bg: #f5ebe3;
+  --c-tag-text: #c45c26;
+  --c-inspired-bg: #eef4fb;
+  --c-inspired-text: #3a6fa8;
+  --c-nav-bg: rgba(255,255,255,0.92);
+  --c-nav-border: #e8e0d6;
+}
+
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background: #faf8f4;
-  color: #2c2420;
+  background: var(--c-bg);
+  color: var(--c-text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -51,3 +72,42 @@ input:focus, textarea:focus {
 /* Delete button */
 .delete-btn { transition: background 0.15s, color 0.15s, border-color 0.15s; }
 .delete-btn:hover { background: #fdf0f0 !important; color: #c0392b !important; border-color: #e8b4b4 !important; }
+
+/* Dark mode */
+body.dark {
+  --c-bg: #1a1714;
+  --c-surface: #242019;
+  --c-surface-alt: #1f1c18;
+  --c-text: #f0ebe3;
+  --c-text-secondary: #d0c8c0;
+  --c-text-muted: #a89c95;
+  --c-text-faint: #6b6460;
+  --c-border: #3a3530;
+  --c-border-light: #3a3530;
+  --c-accent: #d4692e;
+  --c-accent-hover: #b85a26;
+  --c-input-bg: #2a2520;
+  --c-tag-bg: #3d2010;
+  --c-tag-text: #e87a40;
+  --c-inspired-bg: #1a2535;
+  --c-inspired-text: #5a9fd4;
+  --c-nav-bg: rgba(26,23,20,0.95);
+  --c-nav-border: #3a3530;
+  background: var(--c-bg);
+  color: var(--c-text);
+}
+body.dark input,
+body.dark textarea,
+body.dark select {
+  background: var(--c-input-bg) !important;
+  color: var(--c-text) !important;
+  border-color: var(--c-border) !important;
+}
+body.dark input::placeholder,
+body.dark textarea::placeholder { color: var(--c-text-faint) !important; }
+body.dark .recipe-card { background: var(--c-surface) !important; box-shadow: 0 2px 8px rgba(0,0,0,0.25) !important; }
+body.dark .recipe-card:hover { box-shadow: 0 12px 32px rgba(0,0,0,0.4) !important; }
+body.dark .recipe-row:hover { background: var(--c-input-bg) !important; }
+body.dark .recipe-row:last-child { border-bottom: none !important; }
+body.dark .btn-ghost:hover { background: #2a1f1a !important; }
+body.dark .delete-btn:hover { background: #2a1518 !important; }

@@ -11,12 +11,12 @@ const BADGE_COLORS = {
 
 const S = {
   card: {
-    background: "#fff",
+    background: "var(--c-surface)",
     borderRadius: "16px",
     overflow: "hidden",
     boxShadow: "0 2px 8px rgba(44,36,32,0.07)",
     textDecoration: "none",
-    color: "inherit",
+    color: "var(--c-text)",
     display: "flex",
     flexDirection: "column",
   },
@@ -29,7 +29,7 @@ const S = {
   placeholder: {
     width: "100%",
     aspectRatio: "4/3",
-    background: "linear-gradient(135deg, #f5ebe3 0%, #ede0d4 100%)",
+    background: "linear-gradient(135deg, var(--c-tag-bg) 0%, var(--c-border) 100%)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -46,9 +46,10 @@ const S = {
     WebkitLineClamp: 2,
     WebkitBoxOrient: "vertical",
     overflow: "hidden",
+    color: "var(--c-text)",
   },
   meta: { display: "flex", justifyContent: "space-between", alignItems: "center" },
-  date: { fontSize: "0.75rem", color: "#a89c95" },
+  date: { fontSize: "0.75rem", color: "var(--c-text-faint)" },
 };
 
 function badge(source_type) {
@@ -81,7 +82,6 @@ function Thumbnail({ recipe }) {
       : <img src={mediaUrl(primary_media.filename)} alt={title} style={S.thumb} />;
   }
 
-  // fallback: YouTube CDN thumbnail if no saved file
   if (source_type === "youtube") {
     const vid = youtubeId(source_url);
     if (vid) return <img src={`https://img.youtube.com/vi/${vid}/hqdefault.jpg`} alt={title} style={S.thumb} />;
@@ -89,7 +89,7 @@ function Thumbnail({ recipe }) {
 
   const sp = SOURCE_PLACEHOLDERS[source_type];
   return (
-    <div style={{ ...S.placeholder, background: sp?.bg ?? "linear-gradient(135deg, #f5ebe3 0%, #ede0d4 100%)" }}>
+    <div style={{ ...S.placeholder, background: sp?.bg ?? "linear-gradient(135deg, var(--c-tag-bg) 0%, var(--c-border) 100%)" }}>
       {sp?.icon ?? "🍽️"}
     </div>
   );
@@ -97,7 +97,7 @@ function Thumbnail({ recipe }) {
 
 const tagStyle = {
   display: "inline-block", padding: "2px 8px", borderRadius: "999px",
-  background: "#f5ebe3", color: "#c45c26", fontSize: "0.7rem", fontWeight: 600,
+  background: "var(--c-tag-bg)", color: "var(--c-tag-text)", fontSize: "0.7rem", fontWeight: 600,
   marginRight: "0.3rem",
 };
 
@@ -119,14 +119,14 @@ export default function RecipeCard({ recipe }) {
         )}
         {cookbook && (
           <div style={{ marginTop: "0.4rem", marginBottom: "0.1rem" }}>
-            <span style={{ fontSize: "0.7rem", color: "#8a7f74", fontWeight: 500 }}>
+            <span style={{ fontSize: "0.7rem", color: "var(--c-text-muted)", fontWeight: 500 }}>
               📖 {cookbook.name}
             </span>
           </div>
         )}
         {inspiredList.length > 0 && (
           <div style={{ marginTop: "0.4rem", marginBottom: "0.1rem" }}>
-            <span style={{ fontSize: "0.7rem", color: "#8a7f74", fontWeight: 500 }}>
+            <span style={{ fontSize: "0.7rem", color: "var(--c-text-muted)", fontWeight: 500 }}>
               💡 {inspiredList.join(", ")}
             </span>
           </div>
@@ -135,7 +135,7 @@ export default function RecipeCard({ recipe }) {
           {badge(source_type)}
           <span style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             {formatTime(time_minutes) && (
-              <span style={{ fontSize: "0.75rem", color: "#8a7f74" }}>⏱ {formatTime(time_minutes)}</span>
+              <span style={{ fontSize: "0.75rem", color: "var(--c-text-muted)" }}>⏱ {formatTime(time_minutes)}</span>
             )}
             <span style={S.date}>{date}</span>
           </span>

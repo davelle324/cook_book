@@ -2,12 +2,18 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import RecipeCard from "../components/RecipeCard";
 import { getCookbooks, getInspiredFrom, getRecipes } from "../api";
+import { formatTime } from "../utils";
 
 const SOURCE_LABELS = { instagram: "Instagram", youtube: "YouTube", manual: "Manual" };
 const SOURCE_COLORS = {
   instagram: { active: "#9b2c6a", border: "#f0c8e0" },
   youtube:   { active: "#c0392b", border: "#f5c6c6" },
   manual:    { active: "#2e7d32", border: "#b8ddb9" },
+};
+const BADGE_COLORS = {
+  instagram: { background: "#fce8f3", color: "#9b2c6a" },
+  youtube:   { background: "#fee8e8", color: "#c0392b" },
+  manual:    { background: "#e8f5e9", color: "#2e7d32" },
 };
 
 function useIsMobile() {
@@ -20,26 +26,74 @@ function useIsMobile() {
   return mobile;
 }
 
-const chip = (active, colors) => ({
-  padding: "0.25rem 0.8rem",
-  borderRadius: "999px",
-  border: `1.5px solid ${active ? (colors?.active ?? "#c45c26") : (colors?.border ?? "#e8e0d6")}`,
-  background: active ? (colors?.active ?? "#c45c26") : "#fff",
-  color: active ? "#fff" : "#6b5e58",
-  fontSize: "0.78rem", fontWeight: 600, cursor: "pointer",
-  transition: "all 0.15s", whiteSpace: "nowrap",
-});
+function chip(active, colors) {
+  return {
+    padding: "0.25rem 0.8rem",
+    borderRadius: "999px",
+    border: `1.5px solid ${active ? (colors?.active ?? "var(--c-accent)") : "var(--c-border)"}`,
+    background: active ? (colors?.active ?? "var(--c-accent)") : "var(--c-surface)",
+    color: active ? "#fff" : "var(--c-text-muted)",
+    fontSize: "0.78rem", fontWeight: 600, cursor: "pointer",
+    transition: "all 0.15s", whiteSpace: "nowrap",
+  };
+}
 
 function FilterSection({ label, children }) {
   return (
     <div style={{ marginBottom: "1.25rem" }}>
-      <p style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#a89c95", marginBottom: "0.5rem", margin: "0 0 0.5rem" }}>
+      <p style={{ fontSize: "0.7rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--c-text-faint)", marginBottom: "0.5rem", margin: "0 0 0.5rem" }}>
         {label}
       </p>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
         {children}
       </div>
     </div>
+  );
+}
+
+function RecipeRow({ recipe }) {
+  const { id, title, source_type, time_minutes, cookbook, inspired_from } = recipe;
+  const inspiredList = inspired_from ? inspired_from.split(",").map((v) => v.trim()).filter(Boolean) : [];
+  const timeStr = formatTime(time_minutes);
+  const badgeColors = BADGE_COLORS[source_type] || { background: "#f0ede8", color: "#6b6b6b" };
+  const badgeLabel = SOURCE_LABELS[source_type] ?? "URL";
+
+  return (
+    <Link
+      to={`/recipe/${id}`}
+      className="recipe-row"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: "0.85rem 1rem",
+        borderBottom: "1px solid var(--c-border)",
+        textDecoration: "none",
+        color: "var(--c-text)",
+        background: "var(--c-surface)",
+        gap: "1rem",
+        transition: "background 0.15s",
+      }}
+    >
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 600, fontSize: "0.95rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {title}
+        </div>
+        {(cookbook || inspiredList.length > 0) && (
+          <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.2rem", fontSize: "0.75rem", color: "var(--c-text-muted)" }}>
+            {cookbook && <span>📖 {cookbook.name}</span>}
+            {inspiredList.length > 0 && <span>💡 {inspiredList.join(", ")}</span>}
+          </div>
+        )}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexShrink: 0 }}>
+        <span style={{ ...badgeColors, padding: "2px 9px", borderRadius: "999px", fontSize: "0.72rem", fontWeight: 600 }}>
+          {badgeLabel}
+        </span>
+        {timeStr && <span style={{ fontSize: "0.75rem", color: "var(--c-text-muted)" }}>⏱ {timeStr}</span>}
+        <span style={{ color: "var(--c-text-faint)", fontSize: "0.8rem" }}>→</span>
+      </div>
+    </Link>
   );
 }
 
@@ -54,6 +108,7 @@ export default function Home() {
   const [allInspiredFrom, setAllInspiredFrom] = useState([]);
   const [search, setSearch] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [listView, setListView] = useState(() => localStorage.getItem("listView") === "true");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const searchRef = useRef(null);
@@ -70,7 +125,12 @@ export default function Home() {
     }).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p style={{ color: "#8a7f74", padding: "4rem 0", textAlign: "center" }}>Loading your cookbook…</p>;
+  function toggleListView(val) {
+    setListView(val);
+    localStorage.setItem("listView", String(val));
+  }
+
+  if (loading) return <p style={{ color: "var(--c-text-muted)", padding: "4rem 0", textAlign: "center" }}>Loading your cookbook…</p>;
   if (error) return <p style={{ color: "#c0392b" }}>{error}</p>;
 
   const allTags = [...new Set(
@@ -108,9 +168,8 @@ export default function Home() {
 
   const sidebar = showFilters && (
     <div>
-      {/* Search */}
       <div style={{ position: "relative", marginBottom: "1.5rem" }}>
-        <span style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", color: "#a89c95", fontSize: "0.85rem", pointerEvents: "none" }}>🔍</span>
+        <span style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", color: "var(--c-text-faint)", fontSize: "0.85rem", pointerEvents: "none" }}>🔍</span>
         <input
           ref={searchRef}
           type="text"
@@ -120,12 +179,13 @@ export default function Home() {
           style={{
             width: "100%", boxSizing: "border-box",
             padding: "0.6rem 0.9rem 0.6rem 2.2rem",
-            border: "1.5px solid #e8e0d6", borderRadius: "10px",
-            fontSize: "0.9rem", background: "#fff", outline: "none",
+            border: "1.5px solid var(--c-border)", borderRadius: "10px",
+            fontSize: "0.9rem", background: "var(--c-input-bg)",
+            color: "var(--c-text)", outline: "none",
           }}
         />
         {search && (
-          <button onClick={() => setSearch("")} style={{ position: "absolute", right: "0.75rem", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "#a89c95", fontSize: "1rem", lineHeight: 1 }}>✕</button>
+          <button onClick={() => setSearch("")} style={{ position: "absolute", right: "0.75rem", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--c-text-faint)", fontSize: "1rem", lineHeight: 1 }}>✕</button>
         )}
       </div>
 
@@ -171,7 +231,7 @@ export default function Home() {
       {hasFilters && (
         <button
           onClick={() => { setActiveTags([]); setActiveSources([]); setActiveCookbook(null); setActiveInspiredFrom([]); setSearch(""); }}
-          style={{ fontSize: "0.78rem", color: "#c45c26", background: "none", border: "none", cursor: "pointer", padding: 0, fontWeight: 600, marginTop: "0.25rem" }}
+          style={{ fontSize: "0.78rem", color: "var(--c-accent)", background: "none", border: "none", cursor: "pointer", padding: 0, fontWeight: 600, marginTop: "0.25rem" }}
         >
           Clear all filters
         </button>
@@ -179,12 +239,42 @@ export default function Home() {
     </div>
   );
 
+  const viewToggle = (
+    <div style={{ display: "flex", border: "1px solid var(--c-border)", borderRadius: "8px", overflow: "hidden" }}>
+      <button
+        onClick={() => toggleListView(false)}
+        title="Grid view"
+        style={{
+          padding: "0.35rem 0.7rem", border: "none", cursor: "pointer",
+          background: !listView ? "var(--c-tag-bg)" : "transparent",
+          color: !listView ? "var(--c-text)" : "var(--c-text-muted)",
+          fontSize: "0.8rem", fontWeight: 600, transition: "all 0.15s",
+        }}
+      >
+        ▦
+      </button>
+      <button
+        onClick={() => toggleListView(true)}
+        title="List view"
+        style={{
+          padding: "0.35rem 0.7rem", border: "none", cursor: "pointer",
+          borderLeft: "1px solid var(--c-border)",
+          background: listView ? "var(--c-tag-bg)" : "transparent",
+          color: listView ? "var(--c-text)" : "var(--c-text-muted)",
+          fontSize: "0.8rem", fontWeight: 600, transition: "all 0.15s",
+        }}
+      >
+        ≡
+      </button>
+    </div>
+  );
+
   return (
     <>
-      <div style={{ marginBottom: "1.5rem", paddingBottom: "1.5rem", borderBottom: "1px solid #e8e0d6", display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
+      <div style={{ marginBottom: "1.5rem", paddingBottom: "1.5rem", borderBottom: "1px solid var(--c-border)", display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
         <div>
           <h1 style={{ fontSize: "2.4rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem" }}>My Recipes</h1>
-          <p style={{ color: "#8a7f74", fontSize: "0.95rem" }}>
+          <p style={{ color: "var(--c-text-muted)", fontSize: "0.95rem" }}>
             {recipes.length !== allRecipes.length
               ? `${recipes.length} of ${allRecipes.length} recipe${allRecipes.length === 1 ? "" : "s"}`
               : `${allRecipes.length} recipe${allRecipes.length === 1 ? "" : "s"}`}
@@ -192,38 +282,37 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Mobile filter toggle */}
       {isMobile && showFilters && (
         <div style={{ marginBottom: "1rem" }}>
           <button
             onClick={() => setFiltersOpen((o) => !o)}
             style={{
               padding: "0.5rem 1rem", borderRadius: "999px",
-              border: `1.5px solid ${hasFilters ? "#c45c26" : "#e8e0d6"}`,
-              background: hasFilters ? "#fff5f0" : "#fff",
-              color: hasFilters ? "#c45c26" : "#6b5e58",
+              border: `1.5px solid ${hasFilters ? "var(--c-accent)" : "var(--c-border)"}`,
+              background: hasFilters ? "var(--c-tag-bg)" : "transparent",
+              color: hasFilters ? "var(--c-accent)" : "var(--c-text-muted)",
               fontSize: "0.85rem", fontWeight: 600, cursor: "pointer",
               display: "flex", alignItems: "center", gap: "0.4rem",
             }}
           >
-            Filters {activeFilterCount > 0 && <span style={{ background: "#c45c26", color: "#fff", borderRadius: "999px", fontSize: "0.68rem", padding: "1px 5px" }}>{activeFilterCount}</span>}
+            Filters {activeFilterCount > 0 && <span style={{ background: "var(--c-accent)", color: "#fff", borderRadius: "999px", fontSize: "0.68rem", padding: "1px 5px" }}>{activeFilterCount}</span>}
             <span style={{ fontSize: "0.7rem" }}>{filtersOpen ? "▲" : "▼"}</span>
           </button>
           {filtersOpen && (
-            <div style={{ marginTop: "1rem", padding: "1rem", background: "#faf8f4", borderRadius: "12px" }}>
+            <div style={{ marginTop: "1rem", padding: "1rem", background: "var(--c-surface-alt)", borderRadius: "12px" }}>
               {sidebar}
             </div>
           )}
         </div>
       )}
 
-      {/* Desktop two-column layout */}
       <div style={isMobile ? {} : { display: "flex", gap: "2.5rem", alignItems: "flex-start" }}>
         {!isMobile && showFilters && (
           <aside style={{
             width: "220px", flexShrink: 0,
             position: "sticky", top: "76px",
-            background: "#faf8f4", borderRadius: "14px",
+            background: "var(--c-surface-alt)",
+            borderRadius: "14px",
             padding: "1.25rem",
             maxHeight: "calc(100vh - 96px)", overflowY: "auto",
           }}>
@@ -233,19 +322,30 @@ export default function Home() {
 
         <div style={{ flex: 1, minWidth: 0 }}>
           {recipes.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "6rem 0", color: "#8a7f74" }}>
+            <div style={{ textAlign: "center", padding: "6rem 0", color: "var(--c-text-muted)" }}>
               <div style={{ fontSize: "3.5rem", marginBottom: "1rem" }}>{hasFilters ? "🔍" : "🍳"}</div>
               <p>
                 {hasFilters
                   ? "No recipes match the selected filters."
-                  : <><br /><Link to="/add" style={{ color: "#c45c26", fontWeight: 600, textDecoration: "none" }}>Add your first recipe →</Link></>
+                  : <><br /><Link to="/add" style={{ color: "var(--c-accent)", fontWeight: 600, textDecoration: "none" }}>Add your first recipe →</Link></>
                 }
               </p>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1.25rem" }}>
-              {recipes.map((r) => <RecipeCard key={r.id} recipe={r} />)}
-            </div>
+            <>
+              <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.75rem" }}>
+                {viewToggle}
+              </div>
+              {listView ? (
+                <div style={{ borderRadius: "12px", overflow: "hidden", border: "1px solid var(--c-border)" }}>
+                  {recipes.map((r) => <RecipeRow key={r.id} recipe={r} />)}
+                </div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1.25rem" }}>
+                  {recipes.map((r) => <RecipeCard key={r.id} recipe={r} />)}
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

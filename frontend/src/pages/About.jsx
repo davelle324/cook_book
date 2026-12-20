@@ -3,30 +3,30 @@ import { getSetting, isLoggedIn, updateSetting } from "../api";
 
 const S = {
   heading: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.5rem" },
-  blurb: { fontSize: "1rem", lineHeight: 1.8, color: "#4a3f3a", whiteSpace: "pre-wrap", maxWidth: "680px" },
-  empty: { fontSize: "0.95rem", color: "#a89c95", fontStyle: "italic" },
+  blurb: { fontSize: "1rem", lineHeight: 1.8, color: "var(--c-text-secondary)", whiteSpace: "pre-wrap", maxWidth: "680px" },
+  empty: { fontSize: "0.95rem", color: "var(--c-text-faint)", fontStyle: "italic" },
   textarea: {
     width: "100%", maxWidth: "680px", minHeight: "160px",
-    padding: "0.75rem 1rem", border: "1.5px solid #e8e0d6",
-    borderRadius: "10px", fontSize: "0.95rem", background: "#fff",
-    resize: "vertical", lineHeight: 1.7, boxSizing: "border-box",
+    padding: "0.75rem 1rem", border: "1.5px solid var(--c-border)",
+    borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)",
+    color: "var(--c-text)", resize: "vertical", lineHeight: 1.7, boxSizing: "border-box",
   },
   btn: {
-    padding: "0.6rem 1.5rem", background: "#c45c26", color: "#fff",
+    padding: "0.6rem 1.5rem", background: "var(--c-accent)", color: "#fff",
     border: "none", borderRadius: "999px", fontWeight: 600,
     fontSize: "0.875rem", cursor: "pointer",
   },
   cancelBtn: {
-    padding: "0.6rem 1.5rem", background: "transparent", color: "#8a7f74",
-    border: "1.5px solid #e8e0d6", borderRadius: "999px", fontWeight: 600,
+    padding: "0.6rem 1.5rem", background: "transparent", color: "var(--c-text-muted)",
+    border: "1.5px solid var(--c-border)", borderRadius: "999px", fontWeight: 600,
     fontSize: "0.875rem", cursor: "pointer",
   },
   editBtn: {
     marginTop: "1.25rem", padding: "0.5rem 1.1rem", background: "transparent",
-    color: "#c45c26", border: "1.5px solid #e8c4aa", borderRadius: "999px",
+    color: "var(--c-accent)", border: "1.5px solid var(--c-border)", borderRadius: "999px",
     fontWeight: 600, fontSize: "0.8rem", cursor: "pointer",
   },
-  divider: { border: "none", borderTop: "1px solid #e8e0d6", margin: "2rem 0" },
+  divider: { border: "none", borderTop: "1px solid var(--c-border)", margin: "2rem 0" },
 };
 
 export default function About() {

@@ -7,9 +7,9 @@ const S = {
   chip: (selected) => ({
     padding: "0.3rem 0.85rem",
     borderRadius: "999px",
-    border: `1.5px solid ${selected ? "#c45c26" : "#e8e0d6"}`,
-    background: selected ? "#c45c26" : "#fff",
-    color: selected ? "#fff" : "#6b5e58",
+    border: `1.5px solid ${selected ? "var(--c-accent)" : "var(--c-border)"}`,
+    background: selected ? "var(--c-accent)" : "var(--c-surface)",
+    color: selected ? "#fff" : "var(--c-text-muted)",
     fontSize: "0.8rem",
     fontWeight: 600,
     cursor: "pointer",
@@ -21,9 +21,9 @@ const S = {
   addBtn: {
     padding: "0.3rem 0.85rem",
     borderRadius: "999px",
-    border: "1.5px dashed #d0c8c0",
+    border: "1.5px dashed var(--c-border)",
     background: "transparent",
-    color: "#8a7f74",
+    color: "var(--c-text-muted)",
     fontSize: "0.8rem",
     fontWeight: 600,
     cursor: "pointer",
@@ -31,16 +31,18 @@ const S = {
   newTagRow: { display: "flex", gap: "0.5rem", alignItems: "center" },
   input: {
     padding: "0.3rem 0.75rem",
-    border: "1.5px solid #c45c26",
+    border: "1.5px solid var(--c-accent)",
     borderRadius: "999px",
     fontSize: "0.8rem",
     outline: "none",
     width: "140px",
+    background: "var(--c-input-bg)",
+    color: "var(--c-text)",
   },
   confirmBtn: {
     padding: "0.3rem 0.75rem",
     borderRadius: "999px",
-    background: "#c45c26",
+    background: "var(--c-accent)",
     color: "#fff",
     border: "none",
     fontSize: "0.8rem",
@@ -51,8 +53,8 @@ const S = {
     padding: "0.3rem 0.75rem",
     borderRadius: "999px",
     background: "transparent",
-    color: "#8a7f74",
-    border: "1.5px solid #e8e0d6",
+    color: "var(--c-text-muted)",
+    border: "1.5px solid var(--c-border)",
     fontSize: "0.8rem",
     cursor: "pointer",
   },
@@ -97,7 +99,6 @@ export default function TagPicker({ value, onChange }) {
     if (e.key === "Escape") { setAdding(false); setNewTag(""); }
   }
 
-  // Show all existing tags + any selected tags not yet in the list
   const allTags = [...new Set([...existingTags, ...selected])].sort();
 
   return (

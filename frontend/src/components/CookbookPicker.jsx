@@ -3,11 +3,11 @@ import { getCookbooks } from "../api";
 
 const selectStyle = {
   padding: "0.65rem 1rem",
-  border: "1.5px solid #e8e0d6",
+  border: "1.5px solid var(--c-border)",
   borderRadius: "10px",
   fontSize: "0.95rem",
-  background: "#fff",
-  color: "#2c2420",
+  background: "var(--c-input-bg)",
+  color: "var(--c-text)",
   cursor: "pointer",
 };
 

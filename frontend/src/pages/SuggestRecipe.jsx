@@ -1,45 +1,46 @@
 import React, { useState } from "react";
 import TagPicker from "../components/TagPicker";
 import { suggestRecipe, previewUrl } from "../api";
+import { useDark } from "../context/DarkModeContext";
 
 const S = {
   heading: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem" },
-  sub: { color: "#8a7f74", fontSize: "0.95rem", marginBottom: "2rem" },
-  tabs: { display: "flex", borderBottom: "2px solid #e8e0d6", marginBottom: "2rem" },
+  sub: { color: "var(--c-text-muted)", fontSize: "0.95rem", marginBottom: "2rem" },
+  tabs: { display: "flex", borderBottom: "2px solid var(--c-border)", marginBottom: "2rem" },
   tab: (active) => ({
     padding: "0.65rem 1.5rem",
     background: "transparent",
     border: "none",
-    borderBottom: `2px solid ${active ? "#c45c26" : "transparent"}`,
+    borderBottom: `2px solid ${active ? "var(--c-accent)" : "transparent"}`,
     marginBottom: "-2px",
     cursor: "pointer",
     fontWeight: active ? 600 : 400,
-    color: active ? "#c45c26" : "#8a7f74",
+    color: active ? "var(--c-accent)" : "var(--c-text-muted)",
     fontSize: "0.925rem",
     transition: "color 0.15s",
   }),
   form: { display: "flex", flexDirection: "column", gap: "1.25rem", maxWidth: "580px" },
   field: { display: "flex", flexDirection: "column", gap: "0.35rem" },
-  label: { fontWeight: 600, fontSize: "0.85rem", color: "#2c2420" },
-  optional: { fontWeight: 400, color: "#a89c95", fontSize: "0.8rem" },
+  label: { fontWeight: 600, fontSize: "0.85rem", color: "var(--c-text)" },
+  optional: { fontWeight: 400, color: "var(--c-text-faint)", fontSize: "0.8rem" },
   input: {
-    padding: "0.65rem 1rem", border: "1.5px solid #e8e0d6",
-    borderRadius: "10px", fontSize: "0.95rem", background: "#fff",
+    padding: "0.65rem 1rem", border: "1.5px solid var(--c-border)",
+    borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)", color: "var(--c-text)",
   },
   textarea: {
-    padding: "0.65rem 1rem", border: "1.5px solid #e8e0d6",
-    borderRadius: "10px", fontSize: "0.95rem", background: "#fff",
+    padding: "0.65rem 1rem", border: "1.5px solid var(--c-border)",
+    borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)", color: "var(--c-text)",
     resize: "vertical", minHeight: "100px",
   },
-  hint: { fontSize: "0.78rem", color: "#a89c95" },
+  hint: { fontSize: "0.78rem", color: "var(--c-text-faint)" },
   fileWrap: {
-    border: "2px dashed #e8e0d6", borderRadius: "12px",
+    border: "2px dashed var(--c-border)", borderRadius: "12px",
     padding: "1.5rem", textAlign: "center", cursor: "pointer",
-    background: "#faf8f4",
+    background: "var(--c-surface-alt)",
   },
-  fileHint: { fontSize: "0.85rem", color: "#a89c95", marginTop: "0.4rem" },
+  fileHint: { fontSize: "0.85rem", color: "var(--c-text-faint)", marginTop: "0.4rem" },
   btn: {
-    padding: "0.75rem 1.75rem", background: "#c45c26", color: "#fff",
+    padding: "0.75rem 1.75rem", background: "var(--c-accent)", color: "#fff",
     border: "none", borderRadius: "999px", fontWeight: 600, fontSize: "0.95rem",
     cursor: "pointer", alignSelf: "flex-start",
   },
@@ -50,6 +51,7 @@ const S = {
 };
 
 function UrlSuggestForm() {
+  const { isDark } = useDark();
   const [url, setUrl] = useState("");
   const [suggestedBy, setSuggestedBy] = useState("");
   const [fetching, setFetching] = useState(false);
@@ -113,16 +115,16 @@ function UrlSuggestForm() {
       <form style={S.form} onSubmit={handleFetch}>
         <div style={S.field}>
           <label style={S.label}>URL</label>
-          <input style={S.input} type="url" required value={url} onChange={(e) => setUrl(e.target.value)}
+          <input style={{ ...S.input, background: isDark ? "#2a2520" : "#fff", color: isDark ? "#f0ebe3" : "#2c2420", borderColor: isDark ? "#3a3530" : "#e8e0d6" }} type="url" required value={url} onChange={(e) => setUrl(e.target.value)}
             placeholder="https://www.instagram.com/reel/... or https://www.youtube.com/watch?v=..." />
           <div style={S.sources}>
-            <span style={S.chip("#fce8f3")}>📸 Instagram</span>
-            <span style={S.chip("#fee8e8")}>▶️ YouTube</span>
+            <span style={{ ...S.chip(isDark ? "#3d1530" : "#fce8f3"), color: isDark ? "#e888c8" : "#9b2c6a" }}>📸 Instagram</span>
+            <span style={{ ...S.chip(isDark ? "#3d1818" : "#fee8e8"), color: isDark ? "#e88888" : "#c0392b" }}>▶️ YouTube</span>
           </div>
         </div>
         <div style={S.field}>
           <label style={S.label}>Your name <span style={S.optional}>optional</span></label>
-          <input style={S.input} type="text" value={suggestedBy} onChange={(e) => setSuggestedBy(e.target.value)}
+          <input style={{ ...S.input, background: isDark ? "#2a2520" : "#fff", color: isDark ? "#f0ebe3" : "#2c2420", borderColor: isDark ? "#3a3530" : "#e8e0d6" }} type="text" value={suggestedBy} onChange={(e) => setSuggestedBy(e.target.value)}
             placeholder="e.g. Grandma" />
         </div>
         {fetchError && <p style={S.error}>{fetchError}</p>}
@@ -136,7 +138,7 @@ function UrlSuggestForm() {
   return (
     <form style={S.form} onSubmit={handleSubmit}>
       <button type="button" onClick={() => setPreview(null)}
-        style={{ background: "none", border: "none", color: "#c45c26", cursor: "pointer", fontWeight: 600, fontSize: "0.875rem", alignSelf: "flex-start", padding: 0, marginBottom: "-0.5rem" }}>
+        style={{ background: "none", border: "none", color: "var(--c-accent)", cursor: "pointer", fontWeight: 600, fontSize: "0.875rem", alignSelf: "flex-start", padding: 0, marginBottom: "-0.5rem" }}>
         ← Back
       </button>
       <div style={S.field}>
@@ -165,7 +167,7 @@ function UrlSuggestForm() {
         <label style={S.label}>Photos / Videos <span style={S.optional}>optional</span></label>
         <label style={S.fileWrap}>
           <div style={{ fontSize: "1.75rem", marginBottom: "0.4rem" }}>📷</div>
-          <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "#6b5e58" }}>
+          <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "var(--c-text-muted)" }}>
             {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""} selected` : "Click to upload photos or video"}
           </div>
           <p style={S.fileHint}>JPG, PNG, MP4, MOV…</p>
@@ -244,7 +246,7 @@ function ManualSuggestForm() {
         <label style={S.label}>Photos / Videos <span style={S.optional}>optional</span></label>
         <label style={S.fileWrap}>
           <div style={{ fontSize: "1.75rem", marginBottom: "0.4rem" }}>📷</div>
-          <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "#6b5e58" }}>
+          <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "var(--c-text-muted)" }}>
             {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""} selected` : "Click to upload photos or video"}
           </div>
           <p style={S.fileHint}>JPG, PNG, MP4, MOV…</p>

@@ -6,21 +6,21 @@ import InspiredFromPicker from "../components/InspiredFromPicker";
 import { getRecipe, updateRecipe, deleteMedia, mediaUrl } from "../api";
 
 const S = {
-  back: { textDecoration: "none", color: "#8a7f74", fontSize: "0.875rem", display: "inline-flex", alignItems: "center", gap: "0.3rem", marginBottom: "2rem" },
+  back: { textDecoration: "none", color: "var(--c-text-muted)", fontSize: "0.875rem", display: "inline-flex", alignItems: "center", gap: "0.3rem", marginBottom: "2rem" },
   heading: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem" },
-  sub: { color: "#8a7f74", fontSize: "0.95rem", marginBottom: "2rem" },
+  sub: { color: "var(--c-text-muted)", fontSize: "0.95rem", marginBottom: "2rem" },
   form: { display: "flex", flexDirection: "column", gap: "1.25rem", maxWidth: "580px" },
   field: { display: "flex", flexDirection: "column", gap: "0.35rem" },
-  label: { fontWeight: 600, fontSize: "0.85rem", color: "#2c2420" },
-  optional: { fontWeight: 400, color: "#a89c95", fontSize: "0.8rem" },
-  input: { padding: "0.65rem 1rem", border: "1.5px solid #e8e0d6", borderRadius: "10px", fontSize: "0.95rem", background: "#fff" },
-  textarea: { padding: "0.65rem 1rem", border: "1.5px solid #e8e0d6", borderRadius: "10px", fontSize: "0.95rem", background: "#fff", resize: "vertical", minHeight: "100px" },
-  hint: { fontSize: "0.78rem", color: "#a89c95" },
+  label: { fontWeight: 600, fontSize: "0.85rem", color: "var(--c-text)" },
+  optional: { fontWeight: 400, color: "var(--c-text-faint)", fontSize: "0.8rem" },
+  input: { padding: "0.65rem 1rem", border: "1.5px solid var(--c-border)", borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)", color: "var(--c-text)" },
+  textarea: { padding: "0.65rem 1rem", border: "1.5px solid var(--c-border)", borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)", color: "var(--c-text)", resize: "vertical", minHeight: "100px" },
+  hint: { fontSize: "0.78rem", color: "var(--c-text-faint)" },
   existingMedia: { display: "flex", gap: "0.75rem", flexWrap: "wrap" },
-  thumb: { width: "80px", height: "80px", objectFit: "cover", borderRadius: "8px", border: "2px solid #e8e0d6" },
-  fileWrap: { border: "2px dashed #e8e0d6", borderRadius: "12px", padding: "1.25rem", textAlign: "center", cursor: "pointer", background: "#faf8f4" },
-  fileHint: { fontSize: "0.85rem", color: "#a89c95", marginTop: "0.3rem" },
-  btn: { padding: "0.75rem 1.75rem", background: "#c45c26", color: "#fff", border: "none", borderRadius: "999px", fontWeight: 600, fontSize: "0.95rem", cursor: "pointer", alignSelf: "flex-start" },
+  thumb: { width: "80px", height: "80px", objectFit: "cover", borderRadius: "8px", border: "2px solid var(--c-border)" },
+  fileWrap: { border: "2px dashed var(--c-border)", borderRadius: "12px", padding: "1.25rem", textAlign: "center", cursor: "pointer", background: "var(--c-surface-alt)" },
+  fileHint: { fontSize: "0.85rem", color: "var(--c-text-faint)", marginTop: "0.3rem" },
+  btn: { padding: "0.75rem 1.75rem", background: "var(--c-accent)", color: "#fff", border: "none", borderRadius: "999px", fontWeight: 600, fontSize: "0.95rem", cursor: "pointer", alignSelf: "flex-start" },
   error: { color: "#c0392b", fontSize: "0.875rem", padding: "0.6rem 0.9rem", background: "#fdf0f0", borderRadius: "8px" },
 };
 
@@ -76,7 +76,7 @@ export default function EditRecipe() {
   }
 
   if (error && !recipe) return <p style={{ color: "#c0392b" }}>{error}</p>;
-  if (!recipe) return <p style={{ color: "#8a7f74", padding: "4rem 0", textAlign: "center" }}>Loading…</p>;
+  if (!recipe) return <p style={{ color: "var(--c-text-muted)", padding: "4rem 0", textAlign: "center" }}>Loading…</p>;
 
   return (
     <>
@@ -115,7 +115,7 @@ export default function EditRecipe() {
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <input style={{ ...S.input, width: "100px" }} type="number" min="1" max="9999" placeholder="45"
               value={fields.time_minutes} onChange={set("time_minutes")} />
-            <span style={{ fontSize: "0.875rem", color: "#8a7f74" }}>minutes</span>
+            <span style={{ fontSize: "0.875rem", color: "var(--c-text-muted)" }}>minutes</span>
           </div>
         </div>
         <div style={S.field}>
@@ -159,7 +159,7 @@ export default function EditRecipe() {
           <label style={S.label}>Add more photos / videos <span style={S.optional}>optional</span></label>
           <label style={S.fileWrap}>
             <div style={{ fontSize: "1.5rem", marginBottom: "0.3rem" }}>📷</div>
-            <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "#6b5e58" }}>
+            <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "var(--c-text-muted)" }}>
               {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""} queued — click to add more` : "Click to upload"}
             </div>
             <p style={S.fileHint}>Select multiple files at once, or click again to add more</p>
@@ -170,11 +170,11 @@ export default function EditRecipe() {
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginTop: "0.5rem" }}>
               {files.map((f, i) => (
                 <div key={i} style={{ position: "relative" }}>
-                  <div style={{ fontSize: "0.72rem", color: "#6b5e58", background: "#f5ebe3", borderRadius: "6px", padding: "3px 8px", maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div style={{ fontSize: "0.72rem", color: "var(--c-text-muted)", background: "var(--c-tag-bg)", borderRadius: "6px", padding: "3px 8px", maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {f.name}
                   </div>
                   <button onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
-                    style={{ position: "absolute", top: "-6px", right: "-6px", background: "#e8e0d6", border: "none", borderRadius: "50%", width: "16px", height: "16px", cursor: "pointer", fontSize: "0.6rem", lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    style={{ position: "absolute", top: "-6px", right: "-6px", background: "var(--c-border)", border: "none", borderRadius: "50%", width: "16px", height: "16px", cursor: "pointer", fontSize: "0.6rem", lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     ✕
                   </button>
                 </div>

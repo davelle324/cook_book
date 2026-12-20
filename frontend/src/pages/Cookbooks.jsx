@@ -3,46 +3,46 @@ import { getCookbooks, createCookbook, updateCookbook, deleteCookbook } from "..
 
 const S = {
   heading: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem" },
-  sub: { color: "#8a7f74", fontSize: "0.95rem", marginBottom: "2rem" },
+  sub: { color: "var(--c-text-muted)", fontSize: "0.95rem", marginBottom: "2rem" },
   grid: { display: "flex", flexDirection: "column", gap: "0.75rem", marginBottom: "2.5rem" },
   card: {
-    background: "#fff", borderRadius: "12px", padding: "1rem 1.25rem",
+    background: "var(--c-surface)", borderRadius: "12px", padding: "1rem 1.25rem",
     boxShadow: "0 1px 4px rgba(44,36,32,0.07)",
     display: "flex", alignItems: "center", gap: "1rem",
   },
   cardBody: { flex: 1 },
-  cardName: { fontWeight: 700, fontSize: "1rem", color: "#2c2420" },
-  cardMeta: { fontSize: "0.8rem", color: "#8a7f74", marginTop: "0.15rem" },
+  cardName: { fontWeight: 700, fontSize: "1rem", color: "var(--c-text)" },
+  cardMeta: { fontSize: "0.8rem", color: "var(--c-text-muted)", marginTop: "0.15rem" },
   communityBadge: {
     padding: "2px 9px", borderRadius: "999px", fontSize: "0.72rem",
-    fontWeight: 600, background: "#f5ebe3", color: "#c45c26",
+    fontWeight: 600, background: "var(--c-tag-bg)", color: "var(--c-tag-text)",
   },
   actions: { display: "flex", gap: "0.5rem" },
   btn: (variant) => ({
     padding: "0.35rem 0.85rem", borderRadius: "8px", fontSize: "0.8rem",
     fontWeight: 600, cursor: "pointer", border: "1.5px solid",
     ...(variant === "edit"
-      ? { background: "transparent", borderColor: "#e8e0d6", color: "#2c2420" }
+      ? { background: "transparent", borderColor: "var(--c-border)", color: "var(--c-text)" }
       : { background: "transparent", borderColor: "#f5c6c6", color: "#c0392b" }),
   }),
-  divider: { borderTop: "1px solid #e8e0d6", margin: "1.5rem 0" },
+  divider: { borderTop: "1px solid var(--c-border)", margin: "1.5rem 0" },
   form: { display: "flex", flexDirection: "column", gap: "1rem", maxWidth: "480px" },
   field: { display: "flex", flexDirection: "column", gap: "0.3rem" },
-  label: { fontWeight: 600, fontSize: "0.85rem", color: "#2c2420" },
-  input: { padding: "0.6rem 0.9rem", border: "1.5px solid #e8e0d6", borderRadius: "10px", fontSize: "0.95rem", background: "#fff" },
-  textarea: { padding: "0.6rem 0.9rem", border: "1.5px solid #e8e0d6", borderRadius: "10px", fontSize: "0.95rem", background: "#fff", resize: "vertical", minHeight: "70px" },
+  label: { fontWeight: 600, fontSize: "0.85rem", color: "var(--c-text)" },
+  input: { padding: "0.6rem 0.9rem", border: "1.5px solid var(--c-border)", borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)", color: "var(--c-text)" },
+  textarea: { padding: "0.6rem 0.9rem", border: "1.5px solid var(--c-border)", borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)", color: "var(--c-text)", resize: "vertical", minHeight: "70px" },
   submitBtn: {
-    padding: "0.65rem 1.5rem", background: "#c45c26", color: "#fff",
+    padding: "0.65rem 1.5rem", background: "var(--c-accent)", color: "#fff",
     border: "none", borderRadius: "999px", fontWeight: 600, fontSize: "0.9rem",
     cursor: "pointer", alignSelf: "flex-start",
   },
   cancelBtn: {
-    padding: "0.65rem 1.5rem", background: "transparent", color: "#8a7f74",
-    border: "1.5px solid #e8e0d6", borderRadius: "999px", fontWeight: 600, fontSize: "0.9rem",
+    padding: "0.65rem 1.5rem", background: "transparent", color: "var(--c-text-muted)",
+    border: "1.5px solid var(--c-border)", borderRadius: "999px", fontWeight: 600, fontSize: "0.9rem",
     cursor: "pointer", alignSelf: "flex-start",
   },
   error: { color: "#c0392b", fontSize: "0.875rem", padding: "0.5rem 0.8rem", background: "#fdf0f0", borderRadius: "8px" },
-  sectionLabel: { fontWeight: 700, fontSize: "0.95rem", color: "#2c2420", marginBottom: "0.75rem" },
+  sectionLabel: { fontWeight: 700, fontSize: "0.95rem", color: "var(--c-text)", marginBottom: "0.75rem" },
 };
 
 function CookbookForm({ initial, onSave, onCancel, isCommunity }) {
@@ -73,7 +73,7 @@ function CookbookForm({ initial, onSave, onCancel, isCommunity }) {
         </div>
       )}
       <div style={S.field}>
-        <label style={S.label}>Description <span style={{ fontWeight: 400, color: "#a89c95" }}>optional</span></label>
+        <label style={S.label}>Description <span style={{ fontWeight: 400, color: "var(--c-text-faint)" }}>optional</span></label>
         <textarea style={S.textarea} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What kind of recipes belong here?" />
       </div>
       {error && <p style={S.error}>{error}</p>}

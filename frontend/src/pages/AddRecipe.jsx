@@ -8,42 +8,44 @@ import { createManualRecipe } from "../api";
 
 const S = {
   heading: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem" },
-  sub: { color: "#8a7f74", fontSize: "0.95rem", marginBottom: "2rem" },
-  tabs: { display: "flex", borderBottom: "2px solid #e8e0d6", marginBottom: "2rem" },
+  sub: { color: "var(--c-text-muted)", fontSize: "0.95rem", marginBottom: "2rem" },
+  tabs: { display: "flex", borderBottom: "2px solid var(--c-border)", marginBottom: "2rem" },
   tab: (active) => ({
     padding: "0.65rem 1.5rem",
     background: "transparent",
     border: "none",
-    borderBottom: `2px solid ${active ? "#c45c26" : "transparent"}`,
+    borderBottom: `2px solid ${active ? "var(--c-accent)" : "transparent"}`,
     marginBottom: "-2px",
     cursor: "pointer",
     fontWeight: active ? 600 : 400,
-    color: active ? "#c45c26" : "#8a7f74",
+    color: active ? "var(--c-accent)" : "var(--c-text-muted)",
     fontSize: "0.925rem",
     transition: "color 0.15s",
   }),
   form: { display: "flex", flexDirection: "column", gap: "1.25rem", maxWidth: "580px" },
   field: { display: "flex", flexDirection: "column", gap: "0.35rem" },
-  label: { fontWeight: 600, fontSize: "0.85rem", color: "#2c2420" },
-  optional: { fontWeight: 400, color: "#a89c95", fontSize: "0.8rem" },
+  label: { fontWeight: 600, fontSize: "0.85rem", color: "var(--c-text)" },
+  optional: { fontWeight: 400, color: "var(--c-text-faint)", fontSize: "0.8rem" },
   input: {
-    padding: "0.65rem 1rem", border: "1.5px solid #e8e0d6",
-    borderRadius: "10px", fontSize: "0.95rem", background: "#fff", transition: "border-color 0.15s",
+    padding: "0.65rem 1rem", border: "1.5px solid var(--c-border)",
+    borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)", transition: "border-color 0.15s",
+    color: "var(--c-text)",
   },
   textarea: {
-    padding: "0.65rem 1rem", border: "1.5px solid #e8e0d6",
-    borderRadius: "10px", fontSize: "0.95rem", background: "#fff",
+    padding: "0.65rem 1rem", border: "1.5px solid var(--c-border)",
+    borderRadius: "10px", fontSize: "0.95rem", background: "var(--c-input-bg)",
     resize: "vertical", minHeight: "100px", transition: "border-color 0.15s",
+    color: "var(--c-text)",
   },
-  hint: { fontSize: "0.78rem", color: "#a89c95" },
+  hint: { fontSize: "0.78rem", color: "var(--c-text-faint)" },
   fileWrap: {
-    border: "2px dashed #e8e0d6", borderRadius: "12px",
+    border: "2px dashed var(--c-border)", borderRadius: "12px",
     padding: "1.5rem", textAlign: "center", cursor: "pointer",
-    background: "#faf8f4", transition: "border-color 0.15s",
+    background: "var(--c-surface-alt)", transition: "border-color 0.15s",
   },
-  fileHint: { fontSize: "0.85rem", color: "#a89c95", marginTop: "0.4rem" },
+  fileHint: { fontSize: "0.85rem", color: "var(--c-text-faint)", marginTop: "0.4rem" },
   btn: {
-    padding: "0.75rem 1.75rem", background: "#c45c26", color: "#fff",
+    padding: "0.75rem 1.75rem", background: "var(--c-accent)", color: "#fff",
     border: "none", borderRadius: "999px", fontWeight: 600, fontSize: "0.95rem",
     cursor: "pointer", alignSelf: "flex-start", letterSpacing: "0.01em",
   },
@@ -116,7 +118,7 @@ function ManualForm() {
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <input style={{ ...S.input, width: "100px" }} type="number" min="1" max="9999" placeholder="45"
             value={fields.time_minutes} onChange={set("time_minutes")} />
-          <span style={{ fontSize: "0.875rem", color: "#8a7f74" }}>minutes</span>
+          <span style={{ fontSize: "0.875rem", color: "var(--c-text-muted)" }}>minutes</span>
         </div>
       </div>
       <div style={S.field}>
@@ -127,7 +129,7 @@ function ManualForm() {
         <label style={S.label}>Photos / Videos <span style={S.optional}>optional</span></label>
         <label style={S.fileWrap}>
           <div style={{ fontSize: "1.75rem", marginBottom: "0.4rem" }}>📷</div>
-          <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "#6b5e58" }}>
+          <div style={{ fontSize: "0.9rem", fontWeight: 500, color: "var(--c-text-muted)" }}>
             {files.length > 0 ? `${files.length} file${files.length > 1 ? "s" : ""} selected` : "Click to upload photos or video"}
           </div>
           <p style={S.fileHint}>JPG, PNG, MP4, MOV…</p>

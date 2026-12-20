@@ -4,16 +4,16 @@ import { getPendingRecipes, approveRecipe, deleteRecipe, mediaUrl } from "../api
 
 const S = {
   heading: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem" },
-  sub: { color: "#8a7f74", fontSize: "0.95rem", marginBottom: "2rem" },
-  empty: { textAlign: "center", padding: "5rem 0", color: "#8a7f74" },
+  sub: { color: "var(--c-text-muted)", fontSize: "0.95rem", marginBottom: "2rem" },
+  empty: { textAlign: "center", padding: "5rem 0", color: "var(--c-text-muted)" },
   emptyIcon: { fontSize: "3rem", marginBottom: "1rem" },
   grid: { display: "flex", flexDirection: "column", gap: "1rem" },
   card: {
     display: "flex",
     gap: "1.25rem",
     padding: "1.25rem",
-    background: "#fff",
-    border: "1px solid #e8e0d6",
+    background: "var(--c-surface)",
+    border: "1px solid var(--c-border)",
     borderRadius: "14px",
     alignItems: "flex-start",
   },
@@ -23,13 +23,13 @@ const S = {
     objectFit: "cover",
     borderRadius: "10px",
     flexShrink: 0,
-    background: "#f0ebe4",
+    background: "var(--c-surface-alt)",
   },
   thumbPlaceholder: {
     width: "90px",
     height: "90px",
     borderRadius: "10px",
-    background: "#f0ebe4",
+    background: "var(--c-surface-alt)",
     flexShrink: 0,
     display: "flex",
     alignItems: "center",
@@ -37,9 +37,9 @@ const S = {
     fontSize: "1.75rem",
   },
   info: { flex: 1, minWidth: 0 },
-  title: { fontWeight: 700, fontSize: "1rem", marginBottom: "0.2rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
-  meta: { fontSize: "0.8rem", color: "#a89c95", marginBottom: "0.5rem" },
-  desc: { fontSize: "0.85rem", color: "#6b5e58", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
+  title: { fontWeight: 700, fontSize: "1rem", marginBottom: "0.2rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: "var(--c-text)" },
+  meta: { fontSize: "0.8rem", color: "var(--c-text-faint)", marginBottom: "0.5rem" },
+  desc: { fontSize: "0.85rem", color: "var(--c-text-muted)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" },
   actions: { display: "flex", gap: "0.6rem", marginTop: "0.75rem" },
   approveBtn: {
     padding: "0.4rem 1rem",
@@ -53,7 +53,7 @@ const S = {
   },
   rejectBtn: {
     padding: "0.4rem 1rem",
-    background: "#fff",
+    background: "var(--c-surface)",
     color: "#c0392b",
     border: "1.5px solid #f5c6c6",
     borderRadius: "999px",
@@ -99,11 +99,11 @@ export default function Pending() {
     }
   }
 
-  if (loading) return <p style={{ color: "#8a7f74", padding: "4rem 0", textAlign: "center" }}>Loading…</p>;
+  if (loading) return <p style={{ color: "var(--c-text-muted)", padding: "4rem 0", textAlign: "center" }}>Loading…</p>;
 
   return (
     <>
-      <div style={{ marginBottom: "1.5rem", paddingBottom: "1.5rem", borderBottom: "1px solid #e8e0d6" }}>
+      <div style={{ marginBottom: "1.5rem", paddingBottom: "1.5rem", borderBottom: "1px solid var(--c-border)" }}>
         <h1 style={S.heading}>Pending Suggestions</h1>
         <p style={S.sub}>{recipes.length === 0 ? "No pending suggestions" : `${recipes.length} suggestion${recipes.length === 1 ? "" : "s"} waiting for review`}</p>
       </div>
@@ -114,7 +114,7 @@ export default function Pending() {
         <div style={S.empty}>
           <div style={S.emptyIcon}>✓</div>
           <p>All caught up — no pending suggestions.</p>
-          <button style={{ marginTop: "1rem", background: "none", border: "none", color: "#c45c26", fontWeight: 600, cursor: "pointer" }} onClick={() => navigate("/")}>
+          <button style={{ marginTop: "1rem", background: "none", border: "none", color: "var(--c-accent)", fontWeight: 600, cursor: "pointer" }} onClick={() => navigate("/")}>
             Back to cookbook →
           </button>
         </div>
@@ -134,7 +134,7 @@ export default function Pending() {
                   <div style={S.meta}>
                     {r.suggested_by ? `Suggested by ${r.suggested_by} · ` : ""}
                     {r.source_type} · {new Date(r.created_at).toLocaleDateString()}
-                    {r.source_url && <> · <a href={r.source_url} target="_blank" rel="noreferrer" style={{ color: "#c45c26" }}>view source</a></>}
+                    {r.source_url && <> · <a href={r.source_url} target="_blank" rel="noreferrer" style={{ color: "var(--c-accent)" }}>view source</a></>}
                   </div>
                   {r.description && <div style={S.desc}>{r.description}</div>}
                   <div style={S.actions}>

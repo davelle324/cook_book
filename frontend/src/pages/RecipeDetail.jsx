@@ -20,14 +20,14 @@ const BADGE_COLORS = {
 };
 
 const S = {
-  back: { textDecoration: "none", color: "#8a7f74", fontSize: "0.875rem", display: "inline-flex", alignItems: "center", gap: "0.3rem", marginBottom: "2rem" },
+  back: { textDecoration: "none", color: "var(--c-text-muted)", fontSize: "0.875rem", display: "inline-flex", alignItems: "center", gap: "0.3rem", marginBottom: "2rem" },
   layout: { display: "grid", gridTemplateColumns: "1fr 1.3fr", gap: "3rem", alignItems: "start" },
   media: { width: "100%", borderRadius: "16px", objectFit: "cover", display: "block" },
   embedWrap: { position: "relative", paddingBottom: "56.25%", borderRadius: "16px", overflow: "hidden", background: "#000" },
   embed: { position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" },
   placeholder: {
     width: "100%", aspectRatio: "4/3",
-    background: "linear-gradient(135deg, #f5ebe3 0%, #ede0d4 100%)",
+    background: "linear-gradient(135deg, var(--c-tag-bg) 0%, var(--c-border) 100%)",
     borderRadius: "16px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "5rem",
   },
   badge: (type) => ({
@@ -35,19 +35,19 @@ const S = {
     display: "inline-block", padding: "3px 10px", borderRadius: "999px",
     fontSize: "0.75rem", fontWeight: 600, marginBottom: "0.75rem",
   }),
-  title: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.2, marginBottom: "1.5rem" },
-  divider: { border: "none", borderTop: "1px solid #e8e0d6", margin: "1.25rem 0" },
-  sectionLabel: { fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "#8a7f74", marginBottom: "0.6rem" },
-  description: { fontSize: "0.95rem", lineHeight: 1.75, color: "#4a3f3a", whiteSpace: "pre-wrap" },
+  title: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.2, marginBottom: "1.5rem", color: "var(--c-text)" },
+  divider: { border: "none", borderTop: "1px solid var(--c-border)", margin: "1.25rem 0" },
+  sectionLabel: { fontSize: "0.72rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--c-text-muted)", marginBottom: "0.6rem" },
+  description: { fontSize: "0.95rem", lineHeight: 1.75, color: "var(--c-text-secondary)", whiteSpace: "pre-wrap" },
   ingredientList: { listStyle: "none", padding: 0 },
-  ingredientItem: { padding: "0.35rem 0", borderBottom: "1px solid #f0ebe6", fontSize: "0.95rem", color: "#2c2420", display: "flex", gap: "0.5rem", alignItems: "baseline" },
+  ingredientItem: { padding: "0.35rem 0", borderBottom: "1px solid var(--c-border-light)", fontSize: "0.95rem", color: "var(--c-text)", display: "flex", gap: "0.5rem", alignItems: "baseline" },
   stepList: { listStyle: "none", padding: 0, display: "flex", flexDirection: "column", gap: "0.75rem" },
-  stepItem: { display: "flex", gap: "1rem", alignItems: "flex-start", fontSize: "0.95rem", color: "#2c2420", lineHeight: 1.65 },
-  stepNum: { background: "#c45c26", color: "#fff", borderRadius: "50%", width: "24px", height: "24px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.75rem", fontWeight: 700, flexShrink: 0, marginTop: "1px" },
+  stepItem: { display: "flex", gap: "1rem", alignItems: "flex-start", fontSize: "0.95rem", color: "var(--c-text)", lineHeight: 1.65 },
+  stepNum: { background: "var(--c-accent)", color: "#fff", borderRadius: "50%", width: "24px", height: "24px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.75rem", fontWeight: 700, flexShrink: 0, marginTop: "1px" },
   actions: { display: "flex", gap: "0.75rem", marginTop: "2rem", alignItems: "center" },
-  sourceLink: { fontSize: "0.875rem", color: "#c45c26", textDecoration: "none", fontWeight: 500 },
-  editBtn: { padding: "0.45rem 1rem", background: "transparent", border: "1px solid #e8e0d6", borderRadius: "8px", color: "#2c2420", fontWeight: 500, fontSize: "0.85rem", textDecoration: "none" },
-  deleteBtn: { marginLeft: "auto", padding: "0.45rem 1rem", background: "transparent", border: "1px solid #e8e0d6", borderRadius: "8px", color: "#8a7f74", cursor: "pointer", fontSize: "0.85rem" },
+  sourceLink: { fontSize: "0.875rem", color: "var(--c-accent)", textDecoration: "none", fontWeight: 500 },
+  editBtn: { padding: "0.45rem 1rem", background: "transparent", border: "1px solid var(--c-border)", borderRadius: "8px", color: "var(--c-text)", fontWeight: 500, fontSize: "0.85rem", textDecoration: "none" },
+  deleteBtn: { marginLeft: "auto", padding: "0.45rem 1rem", background: "transparent", border: "1px solid var(--c-border)", borderRadius: "8px", color: "var(--c-text-muted)", cursor: "pointer", fontSize: "0.85rem" },
   error: { color: "#c0392b" },
 };
 
@@ -64,7 +64,7 @@ function instagramShortcode(url) {
 }
 
 const thumbBtn = (active) => ({
-  padding: 0, border: `2px solid ${active ? "#c45c26" : "transparent"}`,
+  padding: 0, border: `2px solid ${active ? "var(--c-accent)" : "transparent"}`,
   borderRadius: "8px", cursor: "pointer", background: "none",
   outline: "none", transition: "border-color 0.15s", flexShrink: 0,
 });
@@ -196,12 +196,12 @@ export default function RecipeDetail() {
   }
 
   if (error) return <p style={S.error}>{error}</p>;
-  if (!recipe) return <p style={{ color: "#8a7f74", padding: "4rem 0", textAlign: "center" }}>Loading…</p>;
+  if (!recipe) return <p style={{ color: "var(--c-text-muted)", padding: "4rem 0", textAlign: "center" }}>Loading…</p>;
 
   const toIngredients = (text) => text
     ? text.split("\n").filter(l => l.trim()).map((l, i) => (
         <li key={i} style={S.ingredientItem}>
-          <span style={{ color: "#c45c26", fontWeight: 700, fontSize: "1.1rem", lineHeight: 1 }}>·</span>
+          <span style={{ color: "var(--c-accent)", fontWeight: 700, fontSize: "1.1rem", lineHeight: 1 }}>·</span>
           {l.trim()}
         </li>
       ))
@@ -227,7 +227,7 @@ export default function RecipeDetail() {
           </span>
           <h1 style={S.title}>{recipe.title}</h1>
           {formatTime(recipe.time_minutes) && (
-            <p style={{ fontSize: "0.9rem", color: "#8a7f74", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+            <p style={{ fontSize: "0.9rem", color: "var(--c-text-muted)", marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.35rem" }}>
               ⏱ {formatTime(recipe.time_minutes)}
             </p>
           )}
@@ -235,7 +235,7 @@ export default function RecipeDetail() {
           {recipe.tags && (
             <div style={{ marginBottom: "1rem", display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
               {recipe.tags.split(",").map((t) => t.trim()).filter(Boolean).map((t) => (
-                <span key={t} style={{ padding: "3px 10px", borderRadius: "999px", background: "#f5ebe3", color: "#c45c26", fontSize: "0.78rem", fontWeight: 600 }}>
+                <span key={t} style={{ padding: "3px 10px", borderRadius: "999px", background: "var(--c-tag-bg)", color: "var(--c-tag-text)", fontSize: "0.78rem", fontWeight: 600 }}>
                   {t}
                 </span>
               ))}
@@ -244,9 +244,9 @@ export default function RecipeDetail() {
 
           {recipe.inspired_from && (
             <div style={{ marginBottom: "1rem", display: "flex", gap: "0.4rem", flexWrap: "wrap", alignItems: "center" }}>
-              <span style={{ fontSize: "0.75rem", color: "#a89c95", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", marginRight: "0.2rem" }}>Inspired by</span>
+              <span style={{ fontSize: "0.75rem", color: "var(--c-text-faint)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", marginRight: "0.2rem" }}>Inspired by</span>
               {recipe.inspired_from.split(",").map((v) => v.trim()).filter(Boolean).map((v) => (
-                <span key={v} style={{ padding: "3px 10px", borderRadius: "999px", background: "#eef4fb", color: "#3a6fa8", fontSize: "0.78rem", fontWeight: 600 }}>
+                <span key={v} style={{ padding: "3px 10px", borderRadius: "999px", background: "var(--c-inspired-bg)", color: "var(--c-inspired-text)", fontSize: "0.78rem", fontWeight: 600 }}>
                   {v}
                 </span>
               ))}
