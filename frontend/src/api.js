@@ -47,6 +47,12 @@ export async function getTags() {
   return res.json();
 }
 
+export async function getInspiredFrom() {
+  const res = await fetch(`${BASE}/inspired-from`);
+  if (!res.ok) throw new Error("Failed to load inspired-from values");
+  return res.json();
+}
+
 export async function getRecipes(tag) {
   const url = tag ? `${BASE}/recipes?tag=${encodeURIComponent(tag)}` : `${BASE}/recipes`;
   const res = await fetch(url);
@@ -217,6 +223,23 @@ export async function getPendingCount() {
   if (!res.ok) return 0;
   const data = await res.json();
   return data.count;
+}
+
+export async function getSetting(key) {
+  const res = await fetch(`${BASE}/settings/${key}`);
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data.value ?? null;
+}
+
+export async function updateSetting(key, value) {
+  const res = await handleAuth(await fetch(`${BASE}/settings/${key}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ value }),
+  }));
+  if (!res.ok) throw new Error("Failed to save setting");
+  return res.json();
 }
 
 export function mediaUrl(filename) {

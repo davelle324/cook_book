@@ -36,9 +36,17 @@ class Recipe(Base):  # pylint: disable=too-few-public-methods
     suggested_by = Column(String, nullable=True)
     time_minutes = Column(Integer, nullable=True)
     cookbook_id = Column(Integer, ForeignKey("cookbooks.id"), nullable=True)
+    inspired_from = Column(String, nullable=True)
 
     cookbook = relationship("Cookbook", back_populates="recipes")
     media = relationship("Media", back_populates="recipe", cascade="all, delete-orphan")
+
+
+class SiteSetting(Base):  # pylint: disable=too-few-public-methods
+    __tablename__ = "site_settings"
+
+    key = Column(String, primary_key=True)
+    value = Column(String, nullable=True)
 
 
 class Media(Base):  # pylint: disable=too-few-public-methods

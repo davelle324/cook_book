@@ -242,6 +242,17 @@ export default function RecipeDetail() {
             </div>
           )}
 
+          {recipe.inspired_from && (
+            <div style={{ marginBottom: "1rem", display: "flex", gap: "0.4rem", flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ fontSize: "0.75rem", color: "#a89c95", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", marginRight: "0.2rem" }}>Inspired by</span>
+              {recipe.inspired_from.split(",").map((v) => v.trim()).filter(Boolean).map((v) => (
+                <span key={v} style={{ padding: "3px 10px", borderRadius: "999px", background: "#eef4fb", color: "#3a6fa8", fontSize: "0.78rem", fontWeight: 600 }}>
+                  {v}
+                </span>
+              ))}
+            </div>
+          )}
+
           {recipe.description && <>
             <p style={S.sectionLabel}>About</p>
             <p style={S.description}>{recipe.description}</p>

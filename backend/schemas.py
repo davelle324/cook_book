@@ -33,6 +33,7 @@ class RecipeSummary(BaseModel):
     title: str
     source_type: str
     tags: Optional[str] = None
+    inspired_from: Optional[str] = None
     created_at: datetime
     time_minutes: Optional[int] = None
     primary_media: Optional[MediaOut] = None
@@ -55,9 +56,21 @@ class RecipeDetail(BaseModel):
     suggested_by: Optional[str] = None
     time_minutes: Optional[int] = None
     cookbook: Optional[CookbookOut] = None
+    inspired_from: Optional[str] = None
     media: List[MediaOut] = []
 
     model_config = {"from_attributes": True}
+
+
+class SettingOut(BaseModel):
+    key: str
+    value: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
+class SettingUpdate(BaseModel):
+    value: Optional[str] = None
 
 
 class VideoImportRequest(BaseModel):

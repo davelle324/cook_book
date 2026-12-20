@@ -8,6 +8,7 @@ import Login from "./pages/Login";
 import SuggestRecipe from "./pages/SuggestRecipe";
 import Pending from "./pages/Pending";
 import Cookbooks from "./pages/Cookbooks";
+import About from "./pages/About";
 import { clearToken, isLoggedIn, getPendingCount } from "./api";
 
 const S = {
@@ -122,6 +123,7 @@ function Nav() {
 
   const desktopLinks = loggedIn ? (
     <>
+      <Link to="/about" style={S.loginLink}>About</Link>
       <Link to="/cookbooks" style={S.pendingBtn}>Cookbooks</Link>
       <Link to="/pending" style={S.pendingBtn}>
         Pending{pendingCount > 0 && (
@@ -135,6 +137,7 @@ function Nav() {
     </>
   ) : (
     <>
+      <Link to="/about" style={S.loginLink}>About</Link>
       <Link to="/suggest" style={S.addBtn}>Suggest a Recipe</Link>
       <Link to="/login" style={S.loginLink}>Sign in</Link>
     </>
@@ -162,6 +165,7 @@ function Nav() {
             }}>
               {loggedIn ? (
                 <>
+                  <Link to="/about" style={{ ...S.loginLink, textAlign: "center" }}>About</Link>
                   <Link to="/cookbooks" style={{ ...S.pendingBtn, textAlign: "center" }}>Cookbooks</Link>
                   <Link to="/pending" style={{ ...S.pendingBtn, textAlign: "center" }}>
                     Pending{pendingCount > 0 && ` (${pendingCount})`}
@@ -171,6 +175,7 @@ function Nav() {
                 </>
               ) : (
                 <>
+                  <Link to="/about" style={{ ...S.loginLink, textAlign: "center" }}>About</Link>
                   <Link to="/suggest" style={{ ...S.addBtn, textAlign: "center" }}>Suggest a Recipe</Link>
                   <Link to="/login" style={{ ...S.loginLink, textAlign: "center" }}>Sign in</Link>
                 </>
@@ -199,6 +204,7 @@ export default function App() {
           <Route path="/recipe/:id/edit" element={<ProtectedRoute><EditRecipe /></ProtectedRoute>} />
           <Route path="/pending" element={<ProtectedRoute><Pending /></ProtectedRoute>} />
           <Route path="/cookbooks" element={<ProtectedRoute><Cookbooks /></ProtectedRoute>} />
+          <Route path="/about" element={<About />} />
         </Routes>
       </main>
     </BrowserRouter>

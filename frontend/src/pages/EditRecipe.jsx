@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import TagPicker from "../components/TagPicker";
 import CookbookPicker from "../components/CookbookPicker";
+import InspiredFromPicker from "../components/InspiredFromPicker";
 import { getRecipe, updateRecipe, deleteMedia, mediaUrl } from "../api";
 
 const S = {
@@ -27,7 +28,7 @@ export default function EditRecipe() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [recipe, setRecipe] = useState(null);
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "", inspired_from: "" });
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -43,6 +44,7 @@ export default function EditRecipe() {
         tags: r.tags || "",
         cookbook_id: r.cookbook ? String(r.cookbook.id) : null,
         time_minutes: r.time_minutes ? String(r.time_minutes) : "",
+        inspired_from: r.inspired_from || "",
       });
     }).catch(() => setError("Recipe not found."));
   }, [id]);
@@ -61,6 +63,7 @@ export default function EditRecipe() {
     if (fields.tags) fd.append("tags", fields.tags);
     fd.append("cookbook_id_str", fields.cookbook_id || "");
     if (fields.time_minutes) fd.append("time_minutes_str", fields.time_minutes);
+    if (fields.inspired_from) fd.append("inspired_from", fields.inspired_from);
     for (const f of files) fd.append("files", f);
     try {
       await updateRecipe(id, fd);
@@ -114,6 +117,10 @@ export default function EditRecipe() {
               value={fields.time_minutes} onChange={set("time_minutes")} />
             <span style={{ fontSize: "0.875rem", color: "#8a7f74" }}>minutes</span>
           </div>
+        </div>
+        <div style={S.field}>
+          <label style={S.label}>Inspired from <span style={S.optional}>optional</span></label>
+          <InspiredFromPicker value={fields.inspired_from} onChange={(v) => setFields((f) => ({ ...f, inspired_from: v }))} />
         </div>
 
         {recipe.media.length > 0 && (

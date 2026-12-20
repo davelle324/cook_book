@@ -18,10 +18,10 @@ from sqlalchemy.orm import Session
 from auth import create_token, get_current_user
 from database import Base, engine, get_db, SessionLocal
 from importer import fetch_post
-from models import Cookbook, Media, Recipe
+from models import Cookbook, Media, Recipe, SiteSetting
 from schemas import (
     CookbookCreate, CookbookOut, LoginRequest, RecipeDetail, RecipeSummary,
-    SuggestImportRequest, VideoImportRequest,
+    SettingOut, SettingUpdate, SuggestImportRequest, VideoImportRequest,
 )
 
 load_dotenv()
@@ -68,6 +68,9 @@ with engine.connect() as _conn:
     ))
     _conn.execute(_sql_text(
         "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS time_minutes INTEGER"
+    ))
+    _conn.execute(_sql_text(
+        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS inspired_from VARCHAR"
     ))
     _conn.commit()
 
@@ -160,6 +163,18 @@ def list_tags(db: Session = Depends(get_db)):
     return sorted(tags)
 
 
+@app.get("/api/inspired-from", response_model=List[str])
+def list_inspired_from(db: Session = Depends(get_db)):
+    rows = db.query(Recipe.inspired_from).filter(Recipe.inspired_from.isnot(None), Recipe.status == "approved").all()
+    values: set[str] = set()
+    for (raw,) in rows:
+        for v in raw.split(","):
+            v = v.strip()
+            if v:
+                values.add(v)
+    return sorted(values)
+
+
 @app.get("/api/recipes", response_model=List[RecipeSummary])
 def list_recipes(
     tag: Optional[str] = None,
@@ -183,6 +198,7 @@ def list_recipes(
             title=r.title,
             source_type=r.source_type,
             tags=r.tags,
+            inspired_from=r.inspired_from,
             created_at=r.created_at,
             primary_media=_primary_media(r),
             cookbook=r.cookbook,
@@ -263,6 +279,7 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
     tags: Optional[str] = Form(None),
     cookbook_id_str: Optional[str] = Form(None),
     time_minutes_str: Optional[str] = Form(None),
+    inspired_from: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     _: bool = Depends(get_current_user),
@@ -279,6 +296,7 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
         source_type="manual",
         cookbook_id=cookbook_id,
         time_minutes=time_minutes,
+        inspired_from=inspired_from or None,
     )
     db.add(recipe)
     db.flush()
@@ -308,6 +326,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     tags: Optional[str] = Form(None),
     cookbook_id_str: Optional[str] = Form(None),
     time_minutes_str: Optional[str] = Form(None),
+    inspired_from: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     _: bool = Depends(get_current_user),
@@ -325,6 +344,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     if cookbook_id_str is not None:
         recipe.cookbook_id = int(cookbook_id_str) if cookbook_id_str.isdigit() else None
     recipe.time_minutes = int(time_minutes_str) if time_minutes_str and time_minutes_str.isdigit() else None
+    recipe.inspired_from = inspired_from or None
 
     existing_count = len(recipe.media)
     for idx, upload in enumerate(files):
@@ -525,6 +545,33 @@ def delete_cookbook(cookbook_id: int, db: Session = Depends(get_db), _: bool = D
     db.delete(cookbook)
     db.commit()
     logger.info("Deleted cookbook id={}", cookbook_id)
+
+
+@app.get("/api/settings/{key}", response_model=SettingOut)
+def get_setting(key: str, db: Session = Depends(get_db)):
+    row = db.query(SiteSetting).filter(SiteSetting.key == key).first()
+    if not row:
+        return SettingOut(key=key, value=None)
+    return row
+
+
+@app.put("/api/settings/{key}", response_model=SettingOut)
+def update_setting(
+    key: str,
+    payload: SettingUpdate,
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
+    row = db.query(SiteSetting).filter(SiteSetting.key == key).first()
+    if row:
+        row.value = payload.value
+    else:
+        row = SiteSetting(key=key, value=payload.value)
+        db.add(row)
+    db.commit()
+    db.refresh(row)
+    logger.info("Updated setting key={!r}", key)
+    return row
 
 
 @app.post("/api/recipes/{recipe_id}/approve", response_model=RecipeDetail)
