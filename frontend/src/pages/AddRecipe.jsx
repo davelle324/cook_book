@@ -4,6 +4,7 @@ import VideoImport from "../components/InstagramImport";
 import TagPicker from "../components/TagPicker";
 import CookbookPicker from "../components/CookbookPicker";
 import InspiredFromPicker from "../components/InspiredFromPicker";
+import CuisinePicker from "../components/CuisinePicker";
 import { createManualRecipe } from "../api";
 
 const S = {
@@ -56,7 +57,7 @@ function ManualForm() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "", inspired_from: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "", inspired_from: "", cuisine: "" });
   const [files, setFiles] = useState([]);
 
   const set = (key) => (e) => setFields((f) => ({ ...f, [key]: e.target.value }));
@@ -74,6 +75,7 @@ function ManualForm() {
     if (fields.cookbook_id) fd.append("cookbook_id_str", fields.cookbook_id);
     if (fields.time_minutes) fd.append("time_minutes_str", fields.time_minutes);
     if (fields.inspired_from) fd.append("inspired_from", fields.inspired_from);
+    if (fields.cuisine) fd.append("cuisine", fields.cuisine);
     for (const f of files) fd.append("files", f);
     try {
       const recipe = await createManualRecipe(fd);
@@ -124,6 +126,10 @@ function ManualForm() {
       <div style={S.field}>
         <label style={S.label}>Inspired from <span style={S.optional}>optional</span></label>
         <InspiredFromPicker value={fields.inspired_from} onChange={(v) => setFields((f) => ({ ...f, inspired_from: v }))} />
+      </div>
+      <div style={S.field}>
+        <label style={S.label}>Cuisine <span style={S.optional}>optional</span></label>
+        <CuisinePicker value={fields.cuisine} onChange={(v) => setFields((f) => ({ ...f, cuisine: v }))} />
       </div>
       <div style={S.field}>
         <label style={S.label}>Photos / Videos <span style={S.optional}>optional</span></label>

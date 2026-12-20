@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import RecipeCard from "../components/RecipeCard";
-import { getCookbooks, getInspiredFrom, getRecipes } from "../api";
+import { getCookbooks, getCuisines, getInspiredFrom, getRecipes } from "../api";
 import { formatTime } from "../utils";
 
 const SOURCE_LABELS = { instagram: "Instagram", youtube: "YouTube", manual: "Manual" };
@@ -106,6 +106,8 @@ export default function Home() {
   const [activeCookbook, setActiveCookbook] = useState(null);
   const [activeInspiredFrom, setActiveInspiredFrom] = useState([]);
   const [allInspiredFrom, setAllInspiredFrom] = useState([]);
+  const [activeCuisines, setActiveCuisines] = useState([]);
+  const [allCuisines, setAllCuisines] = useState([]);
   const [search, setSearch] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listView, setListView] = useState(() => localStorage.getItem("listView") === "true");
@@ -118,10 +120,12 @@ export default function Home() {
       getRecipes().catch(() => { setError("Could not load recipes. Is the backend running?"); return []; }),
       getCookbooks().catch(() => []),
       getInspiredFrom().catch(() => []),
-    ]).then(([recipes, cbs, inspired]) => {
+      getCuisines().catch(() => []),
+    ]).then(([recipes, cbs, inspired, cuisines]) => {
       setAllRecipes(recipes);
       setCookbooks(cbs);
       setAllInspiredFrom(inspired);
+      setAllCuisines(cuisines);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -141,10 +145,11 @@ export default function Home() {
   function toggleTag(t) { setActiveTags((p) => p.includes(t) ? p.filter((x) => x !== t) : [...p, t]); }
   function toggleSource(s) { setActiveSources((p) => p.includes(s) ? p.filter((x) => x !== s) : [...p, s]); }
   function toggleInspiredFrom(v) { setActiveInspiredFrom((p) => p.includes(v) ? p.filter((x) => x !== v) : [...p, v]); }
+  function toggleCuisine(v) { setActiveCuisines((p) => p.includes(v) ? p.filter((x) => x !== v) : [...p, v]); }
 
   const q = search.trim().toLowerCase();
-  const hasFilters = activeTags.length > 0 || activeSources.length > 0 || activeCookbook !== null || activeInspiredFrom.length > 0 || q;
-  const activeFilterCount = activeTags.length + activeSources.length + (activeCookbook !== null ? 1 : 0) + activeInspiredFrom.length + (q ? 1 : 0);
+  const hasFilters = activeTags.length > 0 || activeSources.length > 0 || activeCookbook !== null || activeInspiredFrom.length > 0 || activeCuisines.length > 0 || q;
+  const activeFilterCount = activeTags.length + activeSources.length + (activeCookbook !== null ? 1 : 0) + activeInspiredFrom.length + activeCuisines.length + (q ? 1 : 0);
 
   const recipes = allRecipes.filter((r) => {
     if (activeSources.length > 0 && !activeSources.includes(r.source_type)) return false;
@@ -160,11 +165,15 @@ export default function Home() {
       const ri = r.inspired_from ? r.inspired_from.split(",").map((v) => v.trim()) : [];
       if (!activeInspiredFrom.every((v) => ri.includes(v))) return false;
     }
+    if (activeCuisines.length > 0) {
+      const rc = r.cuisine ? r.cuisine.split(",").map((v) => v.trim()) : [];
+      if (!activeCuisines.every((v) => rc.includes(v))) return false;
+    }
     if (q && !r.title.toLowerCase().includes(q) && !(r.description || "").toLowerCase().includes(q)) return false;
     return true;
   });
 
-  const showFilters = allTags.length > 0 || presentSources.length > 1 || cookbooks.length > 0 || allInspiredFrom.length > 0;
+  const showFilters = allTags.length > 0 || presentSources.length > 1 || cookbooks.length > 0 || allInspiredFrom.length > 0 || allCuisines.length > 0;
 
   const sidebar = showFilters && (
     <div>
@@ -228,9 +237,18 @@ export default function Home() {
         </FilterSection>
       )}
 
+      {allCuisines.length > 0 && (
+        <FilterSection label="Cuisine">
+          <button style={chip(activeCuisines.length === 0)} onClick={() => setActiveCuisines([])}>All</button>
+          {allCuisines.map((v) => (
+            <button key={v} style={chip(activeCuisines.includes(v))} onClick={() => toggleCuisine(v)}>{v}</button>
+          ))}
+        </FilterSection>
+      )}
+
       {hasFilters && (
         <button
-          onClick={() => { setActiveTags([]); setActiveSources([]); setActiveCookbook(null); setActiveInspiredFrom([]); setSearch(""); }}
+          onClick={() => { setActiveTags([]); setActiveSources([]); setActiveCookbook(null); setActiveInspiredFrom([]); setActiveCuisines([]); setSearch(""); }}
           style={{ fontSize: "0.78rem", color: "var(--c-accent)", background: "none", border: "none", cursor: "pointer", padding: 0, fontWeight: 600, marginTop: "0.25rem" }}
         >
           Clear all filters

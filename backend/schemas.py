@@ -34,6 +34,7 @@ class RecipeSummary(BaseModel):
     source_type: str
     tags: Optional[str] = None
     inspired_from: Optional[str] = None
+    cuisine: Optional[str] = None
     created_at: datetime
     time_minutes: Optional[int] = None
     primary_media: Optional[MediaOut] = None
@@ -57,6 +58,7 @@ class RecipeDetail(BaseModel):
     time_minutes: Optional[int] = None
     cookbook: Optional[CookbookOut] = None
     inspired_from: Optional[str] = None
+    cuisine: Optional[str] = None
     media: List[MediaOut] = []
 
     model_config = {"from_attributes": True}

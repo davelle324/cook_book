@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import TagPicker from "../components/TagPicker";
 import CookbookPicker from "../components/CookbookPicker";
 import InspiredFromPicker from "../components/InspiredFromPicker";
-import { getRecipe, updateRecipe, deleteMedia, mediaUrl } from "../api";
+import CuisinePicker from "../components/CuisinePicker";
+import { getRecipe, updateRecipe, deleteMedia, setPrimaryMedia, mediaUrl } from "../api";
 
 const S = {
   back: { textDecoration: "none", color: "var(--c-text-muted)", fontSize: "0.875rem", display: "inline-flex", alignItems: "center", gap: "0.3rem", marginBottom: "2rem" },
@@ -28,7 +29,7 @@ export default function EditRecipe() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [recipe, setRecipe] = useState(null);
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "", inspired_from: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "", inspired_from: "", cuisine: "" });
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -45,6 +46,7 @@ export default function EditRecipe() {
         cookbook_id: r.cookbook ? String(r.cookbook.id) : null,
         time_minutes: r.time_minutes ? String(r.time_minutes) : "",
         inspired_from: r.inspired_from || "",
+        cuisine: r.cuisine || "",
       });
     }).catch(() => setError("Recipe not found."));
   }, [id]);
@@ -64,6 +66,7 @@ export default function EditRecipe() {
     fd.append("cookbook_id_str", fields.cookbook_id || "");
     if (fields.time_minutes) fd.append("time_minutes_str", fields.time_minutes);
     if (fields.inspired_from) fd.append("inspired_from", fields.inspired_from);
+    if (fields.cuisine) fd.append("cuisine", fields.cuisine);
     for (const f of files) fd.append("files", f);
     try {
       await updateRecipe(id, fd);
@@ -122,6 +125,10 @@ export default function EditRecipe() {
           <label style={S.label}>Inspired from <span style={S.optional}>optional</span></label>
           <InspiredFromPicker value={fields.inspired_from} onChange={(v) => setFields((f) => ({ ...f, inspired_from: v }))} />
         </div>
+        <div style={S.field}>
+          <label style={S.label}>Cuisine <span style={S.optional}>optional</span></label>
+          <CuisinePicker value={fields.cuisine} onChange={(v) => setFields((f) => ({ ...f, cuisine: v }))} />
+        </div>
 
         {recipe.media.length > 0 && (
           <div style={S.field}>
@@ -149,6 +156,24 @@ export default function EditRecipe() {
                       touchAction: "manipulation",
                     }}
                   >✕</button>
+                  <button
+                    type="button"
+                    title={m.is_primary ? "Current thumbnail" : "Set as thumbnail"}
+                    onClick={async () => {
+                      if (m.is_primary) return;
+                      await setPrimaryMedia(m.id);
+                      setRecipe((r) => ({ ...r, media: r.media.map((x) => ({ ...x, is_primary: x.id === m.id })) }));
+                    }}
+                    style={{
+                      position: "absolute", bottom: "-8px", left: "-8px",
+                      background: "var(--c-surface)", border: "none", borderRadius: "50%",
+                      width: "26px", height: "26px", fontSize: "0.85rem",
+                      cursor: m.is_primary ? "default" : "pointer",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      touchAction: "manipulation", boxShadow: "0 1px 4px rgba(0,0,0,0.2)",
+                      color: m.is_primary ? "#f5a623" : "#aaa",
+                    }}
+                  >{m.is_primary ? "★" : "☆"}</button>
                 </div>
               ))}
             </div>

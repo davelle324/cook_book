@@ -37,6 +37,7 @@ class Recipe(Base):  # pylint: disable=too-few-public-methods
     time_minutes = Column(Integer, nullable=True)
     cookbook_id = Column(Integer, ForeignKey("cookbooks.id"), nullable=True)
     inspired_from = Column(String, nullable=True)
+    cuisine = Column(String, nullable=True)
 
     cookbook = relationship("Cookbook", back_populates="recipes")
     media = relationship("Media", back_populates="recipe", cascade="all, delete-orphan")

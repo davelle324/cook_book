@@ -72,6 +72,9 @@ with engine.connect() as _conn:
     _conn.execute(_sql_text(
         "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS inspired_from VARCHAR"
     ))
+    _conn.execute(_sql_text(
+        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cuisine VARCHAR"
+    ))
     _conn.commit()
 
 with SessionLocal() as _seed_session:
@@ -175,6 +178,18 @@ def list_inspired_from(db: Session = Depends(get_db)):
     return sorted(values)
 
 
+@app.get("/api/cuisines", response_model=List[str])
+def list_cuisines(db: Session = Depends(get_db)):
+    rows = db.query(Recipe.cuisine).filter(Recipe.cuisine.isnot(None), Recipe.status == "approved").all()
+    values: set[str] = set()
+    for (raw,) in rows:
+        for v in raw.split(","):
+            v = v.strip()
+            if v:
+                values.add(v)
+    return sorted(values)
+
+
 @app.get("/api/recipes", response_model=List[RecipeSummary])
 def list_recipes(
     tag: Optional[str] = None,
@@ -199,6 +214,7 @@ def list_recipes(
             source_type=r.source_type,
             tags=r.tags,
             inspired_from=r.inspired_from,
+            cuisine=r.cuisine,
             created_at=r.created_at,
             primary_media=_primary_media(r),
             cookbook=r.cookbook,
@@ -280,6 +296,7 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
     cookbook_id_str: Optional[str] = Form(None),
     time_minutes_str: Optional[str] = Form(None),
     inspired_from: Optional[str] = Form(None),
+    cuisine: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     _: bool = Depends(get_current_user),
@@ -297,6 +314,7 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
         cookbook_id=cookbook_id,
         time_minutes=time_minutes,
         inspired_from=inspired_from or None,
+        cuisine=cuisine or None,
     )
     db.add(recipe)
     db.flush()
@@ -327,6 +345,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     cookbook_id_str: Optional[str] = Form(None),
     time_minutes_str: Optional[str] = Form(None),
     inspired_from: Optional[str] = Form(None),
+    cuisine: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
     db: Session = Depends(get_db),
     _: bool = Depends(get_current_user),
@@ -345,6 +364,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
         recipe.cookbook_id = int(cookbook_id_str) if cookbook_id_str.isdigit() else None
     recipe.time_minutes = int(time_minutes_str) if time_minutes_str and time_minutes_str.isdigit() else None
     recipe.inspired_from = inspired_from or None
+    recipe.cuisine = cuisine or None
 
     existing_count = len(recipe.media)
     for idx, upload in enumerate(files):
@@ -390,6 +410,18 @@ def delete_media(media_id: int, db: Session = Depends(get_db), _: bool = Depends
     db.delete(media)
     db.commit()
     logger.info("Deleted media id={}", media_id)
+
+
+@app.post("/api/media/{media_id}/set-primary")
+def set_primary_media(media_id: int, db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
+    media = db.query(Media).filter(Media.id == media_id).first()
+    if not media:
+        raise HTTPException(status_code=404, detail="Media not found")
+    db.query(Media).filter(Media.recipe_id == media.recipe_id).update({"is_primary": False})
+    media.is_primary = True
+    db.commit()
+    logger.info("Set primary media id={} for recipe id={}", media_id, media.recipe_id)
+    return {"ok": True}
 
 
 @app.post("/api/preview")

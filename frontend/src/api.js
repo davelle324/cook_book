@@ -53,6 +53,12 @@ export async function getInspiredFrom() {
   return res.json();
 }
 
+export async function getCuisines() {
+  const res = await fetch(`${BASE}/cuisines`);
+  if (!res.ok) throw new Error("Failed to load cuisines");
+  return res.json();
+}
+
 export async function getRecipes(tag) {
   const url = tag ? `${BASE}/recipes?tag=${encodeURIComponent(tag)}` : `${BASE}/recipes`;
   const res = await fetch(url);
@@ -111,6 +117,15 @@ export async function deleteMedia(id) {
     headers: authHeaders(),
   }));
   if (!res.ok) throw new Error("Failed to delete media");
+}
+
+export async function setPrimaryMedia(id) {
+  const res = await handleAuth(await fetch(`${BASE}/media/${id}/set-primary`, {
+    method: "POST",
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to set primary media");
+  return res.json();
 }
 
 export async function deleteRecipe(id) {
