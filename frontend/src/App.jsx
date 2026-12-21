@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import Home from "./pages/Home";
 import RecipeDetail from "./pages/RecipeDetail";
 import AddRecipe from "./pages/AddRecipe";
@@ -243,6 +244,7 @@ export default function App() {
             <Route path="/about" element={<About />} />
           </Routes>
         </main>
+        <Analytics />
       </BrowserRouter>
     </DarkModeProvider>
   );
