@@ -178,7 +178,7 @@ export default function Home() {
       const rc = r.cuisine ? r.cuisine.split(",").map((v) => v.trim()) : [];
       if (!activeCuisines.every((v) => rc.includes(v))) return false;
     }
-    if (q && !r.title.toLowerCase().includes(q) && !(r.description || "").toLowerCase().includes(q)) return false;
+    if (q && !r.title.toLowerCase().includes(q) && !(r.description || "").toLowerCase().includes(q) && !(r.ingredients || "").toLowerCase().includes(q)) return false;
     return true;
   });
 

@@ -31,6 +31,8 @@ class MediaOut(BaseModel):
 class RecipeSummary(BaseModel):
     id: int
     title: str
+    description: Optional[str] = None
+    ingredients: Optional[str] = None
     source_type: str
     tags: Optional[str] = None
     inspired_from: Optional[str] = None

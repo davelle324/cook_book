@@ -156,10 +156,36 @@ def test_inspired_from_field_returned(authed_client, client):
 def test_search_by_title(authed_client, client):
     _create(authed_client, title="Chocolate Lava Cake")
     _create(authed_client, title="Vanilla Ice Cream")
-    r = client.get("/api/recipes?q=lava")  # backend uses ?q= not ?search=
+    r = client.get("/api/recipes?q=lava")
     titles = [rec["title"] for rec in r.json()]
     assert "Chocolate Lava Cake" in titles
     assert "Vanilla Ice Cream" not in titles
+
+
+def test_search_by_description(authed_client, client):
+    _create(authed_client, title="Mystery Dish", description="A slow-braised short rib recipe")
+    _create(authed_client, title="Other Recipe", description="Quick stir fry")
+    r = client.get("/api/recipes?q=braised")
+    titles = [rec["title"] for rec in r.json()]
+    assert "Mystery Dish" in titles
+    assert "Other Recipe" not in titles
+
+
+def test_search_by_ingredients(authed_client, client):
+    _create(authed_client, title="Fancy Dish", ingredients="2 cups arborio rice, saffron, parmesan")
+    _create(authed_client, title="Simple Dish", ingredients="pasta, butter")
+    r = client.get("/api/recipes?q=saffron")
+    titles = [rec["title"] for rec in r.json()]
+    assert "Fancy Dish" in titles
+    assert "Simple Dish" not in titles
+
+
+def test_search_description_and_ingredients_in_summary(authed_client, client):
+    _create(authed_client, title="Rich Stew", description="Hearty winter meal", ingredients="beef, carrots")
+    r = client.get("/api/recipes")
+    recipe = next(rec for rec in r.json() if rec["title"] == "Rich Stew")
+    assert recipe["description"] == "Hearty winter meal"
+    assert recipe["ingredients"] == "beef, carrots"
 
 
 # ---------------------------------------------------------------------------

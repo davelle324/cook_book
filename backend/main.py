@@ -223,7 +223,11 @@ def list_recipes(
     if cookbook_id is not None:
         query = query.filter(Recipe.cookbook_id == cookbook_id)
     if q:
-        query = query.filter(Recipe.title.ilike(f"%{q}%"))
+        query = query.filter(
+            Recipe.title.ilike(f"%{q}%") |
+            Recipe.ingredients.ilike(f"%{q}%") |
+            Recipe.description.ilike(f"%{q}%")
+        )
     recipes = query.all()
     logger.debug("Listed {} recipes (tag={!r} cookbook_id={} q={!r})", len(recipes), tag, cookbook_id, q)
     result = []
@@ -231,6 +235,8 @@ def list_recipes(
         summary = RecipeSummary(
             id=r.id,
             title=r.title,
+            description=r.description,
+            ingredients=r.ingredients,
             source_type=r.source_type,
             tags=r.tags,
             inspired_from=r.inspired_from,
