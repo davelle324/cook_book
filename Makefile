@@ -1,10 +1,13 @@
-.PHONY: install run
+.PHONY: install run test
 
 install:
 	cd backend && uv sync
 	cd frontend && npm install
 	@[ -f backend/.env ] || (cp backend/.env.example backend/.env && echo "Created backend/.env")
 	@[ -f frontend/.env ] || (cp frontend/.env.example frontend/.env && echo "Created frontend/.env")
+
+test:
+	cd backend && uv run pytest -v
 
 run:
 	@trap 'kill 0' INT TERM; \

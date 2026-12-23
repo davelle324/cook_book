@@ -8,6 +8,7 @@ backend/.venv/
 
 # Backend
 backend/cookbook.db
+backend/test.db
 backend/uploads/
 backend/.env
 

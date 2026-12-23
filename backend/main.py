@@ -58,25 +58,30 @@ for _name in ("uvicorn", "uvicorn.access", "uvicorn.error"):
 
 Base.metadata.create_all(bind=engine)
 
+# ALTER TABLE … IF NOT EXISTS is PostgreSQL-only; skip on SQLite (used in tests)
+if engine.dialect.name != "sqlite":
+    with engine.connect() as _conn:
+        _conn.execute(_sql_text(
+            "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS status VARCHAR NOT NULL DEFAULT 'approved'"
+        ))
+        _conn.execute(_sql_text(
+            "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS suggested_by VARCHAR"
+        ))
+        _conn.execute(_sql_text(
+            "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cookbook_id INTEGER REFERENCES cookbooks(id)"
+        ))
+        _conn.execute(_sql_text(
+            "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS time_minutes INTEGER"
+        ))
+        _conn.execute(_sql_text(
+            "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS inspired_from VARCHAR"
+        ))
+        _conn.execute(_sql_text(
+            "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cuisine VARCHAR"
+        ))
+        _conn.commit()
+
 with engine.connect() as _conn:
-    _conn.execute(_sql_text(
-        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS status VARCHAR NOT NULL DEFAULT 'approved'"
-    ))
-    _conn.execute(_sql_text(
-        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS suggested_by VARCHAR"
-    ))
-    _conn.execute(_sql_text(
-        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cookbook_id INTEGER REFERENCES cookbooks(id)"
-    ))
-    _conn.execute(_sql_text(
-        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS time_minutes INTEGER"
-    ))
-    _conn.execute(_sql_text(
-        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS inspired_from VARCHAR"
-    ))
-    _conn.execute(_sql_text(
-        "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cuisine VARCHAR"
-    ))
     _conn.execute(_sql_text("""
         CREATE TABLE IF NOT EXISTS recipe_cookbooks (
             recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
