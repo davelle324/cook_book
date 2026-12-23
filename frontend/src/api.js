@@ -111,6 +111,19 @@ export async function updateRecipe(id, formData) {
   return res.json();
 }
 
+export async function bulkUpdateRecipes(payload) {
+  const res = await handleAuth(await fetch(`${BASE}/recipes/bulk-update`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(payload),
+  }));
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Bulk update failed");
+  }
+  return res.json();
+}
+
 export async function deleteMedia(id) {
   const res = await handleAuth(await fetch(`${BASE}/media/${id}`, {
     method: "DELETE",
@@ -181,6 +194,12 @@ export async function approveRecipe(id) {
 export async function getCookbooks() {
   const res = await fetch(`${BASE}/cookbooks`);
   if (!res.ok) throw new Error("Failed to load cookbooks");
+  return res.json();
+}
+
+export async function getCookbook(id) {
+  const res = await fetch(`${BASE}/cookbooks/${id}`);
+  if (!res.ok) throw new Error("Cookbook not found");
   return res.json();
 }
 

@@ -7,7 +7,9 @@ import EditRecipe from "./pages/EditRecipe";
 import Login from "./pages/Login";
 import SuggestRecipe from "./pages/SuggestRecipe";
 import Pending from "./pages/Pending";
-import Cookbooks from "./pages/Cookbooks";
+import CookbookShelf from "./pages/CookbookShelf";
+import CookbookDetail from "./pages/CookbookDetail";
+import BulkEdit from "./pages/BulkEdit";
 import About from "./pages/About";
 import { clearToken, isLoggedIn, getPendingCount } from "./api";
 import { DarkModeProvider, useDark } from "./context/DarkModeContext";
@@ -167,6 +169,7 @@ function Nav() {
       {darkToggle}
       <Link to="/about" style={C.loginLink}>About</Link>
       <Link to="/cookbooks" style={C.pendingBtn}>Cookbooks</Link>
+      <Link to="/bulk-edit" style={C.loginLink}>Bulk Edit</Link>
       <Link to="/pending" style={C.pendingBtn}>
         Pending{pendingCount > 0 && (
           <span style={{ marginLeft: "6px", background: "#c45c26", color: "#fff", borderRadius: "999px", fontSize: "0.7rem", fontWeight: 700, padding: "1px 6px", verticalAlign: "middle" }}>
@@ -181,6 +184,7 @@ function Nav() {
     <>
       {darkToggle}
       <Link to="/about" style={C.loginLink}>About</Link>
+      <Link to="/cookbooks" style={C.loginLink}>Cookbooks</Link>
       <Link to="/suggest" style={S.addBtn}>Suggest a Recipe</Link>
       <Link to="/login" style={C.loginLink}>Sign in</Link>
     </>
@@ -202,6 +206,7 @@ function Nav() {
                 <>
                   <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
                   <Link to="/cookbooks" style={{ ...C.pendingBtn, textAlign: "center" }}>Cookbooks</Link>
+                  <Link to="/bulk-edit" style={{ ...C.loginLink, textAlign: "center" }}>Bulk Edit</Link>
                   <Link to="/pending" style={{ ...C.pendingBtn, textAlign: "center" }}>
                     Pending{pendingCount > 0 && ` (${pendingCount})`}
                   </Link>
@@ -211,6 +216,7 @@ function Nav() {
               ) : (
                 <>
                   <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
+                  <Link to="/cookbooks" style={{ ...C.loginLink, textAlign: "center" }}>Cookbooks</Link>
                   <Link to="/suggest" style={{ ...S.addBtn, textAlign: "center" }}>Suggest a Recipe</Link>
                   <Link to="/login" style={{ ...C.loginLink, textAlign: "center" }}>Sign in</Link>
                 </>
@@ -239,7 +245,9 @@ export default function App() {
             <Route path="/add" element={<ProtectedRoute><AddRecipe /></ProtectedRoute>} />
             <Route path="/recipe/:id/edit" element={<ProtectedRoute><EditRecipe /></ProtectedRoute>} />
             <Route path="/pending" element={<ProtectedRoute><Pending /></ProtectedRoute>} />
-            <Route path="/cookbooks" element={<ProtectedRoute><Cookbooks /></ProtectedRoute>} />
+            <Route path="/bulk-edit" element={<ProtectedRoute><BulkEdit /></ProtectedRoute>} />
+            <Route path="/cookbooks" element={<CookbookShelf />} />
+            <Route path="/cookbook/:id" element={<CookbookDetail />} />
             <Route path="/about" element={<About />} />
           </Routes>
         </main>

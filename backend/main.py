@@ -20,8 +20,9 @@ from database import Base, engine, get_db, SessionLocal
 from importer import fetch_post
 from models import Cookbook, Media, Recipe, SiteSetting
 from schemas import (
-    CookbookCreate, CookbookOut, LoginRequest, RecipeDetail, RecipeSummary,
-    SettingOut, SettingUpdate, SuggestImportRequest, VideoImportRequest,
+    BulkUpdateRequest, CookbookCreate, CookbookOut, LoginRequest,
+    RecipeDetail, RecipeSummary, SettingOut, SettingUpdate,
+    SuggestImportRequest, VideoImportRequest,
 )
 
 load_dotenv()
@@ -401,6 +402,45 @@ def delete_recipe(
     logger.info("Deleted recipe id={}", recipe_id)
 
 
+@app.post("/api/recipes/bulk-update")
+def bulk_update_recipes(
+    payload: BulkUpdateRequest,
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
+    if not payload.ids:
+        return {"updated": 0}
+    recipes = db.query(Recipe).filter(Recipe.id.in_(payload.ids)).all()
+
+    for recipe in recipes:
+        if payload.cookbook_id is not None:
+            recipe.cookbook_id = None if payload.cookbook_id == -1 else payload.cookbook_id
+
+        if payload.cuisine is not None:
+            recipe.cuisine = None if payload.cuisine == "" else payload.cuisine
+
+        if payload.time_minutes is not None:
+            recipe.time_minutes = None if payload.time_minutes == -1 else payload.time_minutes
+
+        if payload.tags_replace is not None:
+            recipe.tags = payload.tags_replace or None
+        elif payload.tags_add is not None and payload.tags_add:
+            existing = {t.strip() for t in (recipe.tags or "").split(",") if t.strip()}
+            new_tags = {t.strip() for t in payload.tags_add.split(",") if t.strip()}
+            recipe.tags = ", ".join(sorted(existing | new_tags)) or None
+
+        if payload.inspired_from_replace is not None:
+            recipe.inspired_from = payload.inspired_from_replace or None
+        elif payload.inspired_from_add is not None and payload.inspired_from_add:
+            existing = {v.strip() for v in (recipe.inspired_from or "").split(",") if v.strip()}
+            new_vals = {v.strip() for v in payload.inspired_from_add.split(",") if v.strip()}
+            recipe.inspired_from = ", ".join(sorted(existing | new_vals)) or None
+
+    db.commit()
+    logger.info("Bulk updated {} recipes ids={}", len(recipes), payload.ids)
+    return {"updated": len(recipes)}
+
+
 @app.delete("/api/media/{media_id}", status_code=204)
 def delete_media(media_id: int, db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
     media = db.query(Media).filter(Media.id == media_id).first()
@@ -542,6 +582,14 @@ async def suggest_import(payload: SuggestImportRequest, db: Session = Depends(ge
 @app.get("/api/cookbooks", response_model=List[CookbookOut])
 def list_cookbooks(db: Session = Depends(get_db)):
     return db.query(Cookbook).order_by(Cookbook.is_community.desc(), Cookbook.name).all()
+
+
+@app.get("/api/cookbooks/{cookbook_id}", response_model=CookbookOut)
+def get_cookbook(cookbook_id: int, db: Session = Depends(get_db)):
+    cookbook = db.query(Cookbook).filter(Cookbook.id == cookbook_id).first()
+    if not cookbook:
+        raise HTTPException(status_code=404, detail="Cookbook not found")
+    return cookbook
 
 
 @app.post("/api/cookbooks", response_model=CookbookOut)

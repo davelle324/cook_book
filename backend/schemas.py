@@ -90,6 +90,17 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class BulkUpdateRequest(BaseModel):
+    ids: List[int]
+    cookbook_id: Optional[int] = None
+    cuisine: Optional[str] = None
+    tags_add: Optional[str] = None
+    tags_replace: Optional[str] = None
+    inspired_from_add: Optional[str] = None
+    inspired_from_replace: Optional[str] = None
+    time_minutes: Optional[int] = None
+
+
 class ManualRecipeCreate(BaseModel):
     title: str
     description: Optional[str] = None

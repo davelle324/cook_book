@@ -119,9 +119,13 @@ export default function RecipeCard({ recipe }) {
         )}
         {cookbook && (
           <div style={{ marginTop: "0.4rem", marginBottom: "0.1rem" }}>
-            <span style={{ fontSize: "0.7rem", color: "var(--c-text-muted)", fontWeight: 500 }}>
+            <Link
+              to={`/cookbook/${cookbook.id}`}
+              onClick={(e) => e.stopPropagation()}
+              style={{ fontSize: "0.7rem", color: "var(--c-text-muted)", fontWeight: 500, textDecoration: "none" }}
+            >
               📖 {cookbook.name}
-            </span>
+            </Link>
           </div>
         )}
         {inspiredList.length > 0 && (
