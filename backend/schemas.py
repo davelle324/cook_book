@@ -116,6 +116,7 @@ class ValueCount(BaseModel):
 class StatsOut(BaseModel):
     total_recipes: int
     total_cookbooks: int
+    total_media: int = 0
     source_breakdown: Dict[str, int]
     top_tags: List[ValueCount]
     top_cuisines: List[ValueCount]

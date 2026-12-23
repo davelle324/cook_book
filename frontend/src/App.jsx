@@ -59,20 +59,23 @@ function Nav() {
   const [pendingCount, setPendingCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const menuRef = useRef(null);
   const adminRef = useRef(null);
+  const moreRef = useRef(null);
 
   useEffect(() => {
     if (!loggedIn) return;
     getPendingCount().then(setPendingCount).catch(() => {});
   }, [loggedIn, location.pathname]);
 
-  useEffect(() => { setMenuOpen(false); setAdminOpen(false); }, [location.pathname]);
+  useEffect(() => { setMenuOpen(false); setAdminOpen(false); setMoreOpen(false); }, [location.pathname]);
 
   useEffect(() => {
     function handleClick(e) {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
       if (adminRef.current && !adminRef.current.contains(e.target)) setAdminOpen(false);
+      if (moreRef.current && !moreRef.current.contains(e.target)) setMoreOpen(false);
     }
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
@@ -170,6 +173,33 @@ function Nav() {
     </button>
   );
 
+  const dropdownItemStyle = { ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" };
+  const dropdownStyle = {
+    position: "absolute", top: "calc(100% + 0.5rem)", right: 0,
+    background: "var(--c-surface)", border: "1px solid var(--c-border)",
+    borderRadius: "12px", boxShadow: "0 4px 16px rgba(44,36,32,0.12)",
+    padding: "0.5rem", display: "flex", flexDirection: "column", gap: "0.25rem",
+    minWidth: "160px", zIndex: 200,
+  };
+
+  const moreDropdown = (
+    <div ref={moreRef} style={{ position: "relative" }}>
+      <button
+        onClick={() => setMoreOpen((o) => !o)}
+        style={{ ...C.logoutBtn, display: "flex", alignItems: "center", gap: "0.3rem" }}
+        aria-label="More pages"
+      >
+        More <span style={{ fontSize: "0.7rem" }}>▾</span>
+      </button>
+      {moreOpen && (
+        <div style={dropdownStyle}>
+          <Link to="/about" style={dropdownItemStyle}>About</Link>
+          <Link to="/stats" style={dropdownItemStyle}>Stats</Link>
+        </div>
+      )}
+    </div>
+  );
+
   const adminDropdown = (
     <div ref={adminRef} style={{ position: "relative" }}>
       <button
@@ -180,23 +210,14 @@ function Nav() {
         ⚙ <span style={{ fontSize: "0.7rem" }}>▾</span>
       </button>
       {adminOpen && (
-        <div style={{
-          position: "absolute", top: "calc(100% + 0.5rem)", right: 0,
-          background: "var(--c-surface)", border: "1px solid var(--c-border)",
-          borderRadius: "12px", boxShadow: "0 4px 16px rgba(44,36,32,0.12)",
-          padding: "0.5rem", display: "flex", flexDirection: "column", gap: "0.25rem",
-          minWidth: "160px", zIndex: 200,
-        }}>
-          <Link to="/bulk-edit" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
-            Bulk Edit
-          </Link>
-          <Link to="/value-manager" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
-            Value Manager
-          </Link>
-          <Link to="/orphaned-media" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
-            Orphaned Media
-          </Link>
-          <a href={exportRecipesUrl()} target="_blank" rel="noreferrer" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
+        <div style={dropdownStyle}>
+          <Link to="/about" style={dropdownItemStyle}>About</Link>
+          <Link to="/stats" style={dropdownItemStyle}>Stats</Link>
+          <hr style={{ border: "none", borderTop: "1px solid var(--c-border)", margin: "0.1rem 0" }} />
+          <Link to="/bulk-edit" style={dropdownItemStyle}>Bulk Edit</Link>
+          <Link to="/value-manager" style={dropdownItemStyle}>Value Manager</Link>
+          <Link to="/orphaned-media" style={dropdownItemStyle}>Orphaned Media</Link>
+          <a href={exportRecipesUrl()} target="_blank" rel="noreferrer" style={dropdownItemStyle}>
             Export JSON
           </a>
           <hr style={{ border: "none", borderTop: "1px solid var(--c-border)", margin: "0.1rem 0" }} />
@@ -216,8 +237,6 @@ function Nav() {
     <>
       {darkToggle}
       <Link to="/" style={C.loginLink}>All Recipes</Link>
-      <Link to="/about" style={C.loginLink}>About</Link>
-      <Link to="/stats" style={C.loginLink}>Stats</Link>
       <Link to="/cookbooks" style={C.pendingBtn}>Cookbooks</Link>
       <Link to="/pending" style={C.pendingBtn}>
         Pending{pendingCount > 0 && (
@@ -233,10 +252,9 @@ function Nav() {
     <>
       {darkToggle}
       <Link to="/" style={C.loginLink}>All Recipes</Link>
-      <Link to="/about" style={C.loginLink}>About</Link>
-      <Link to="/stats" style={C.loginLink}>Stats</Link>
       <Link to="/cookbooks" style={C.loginLink}>Cookbooks</Link>
       <Link to="/suggest" style={S.addBtn}>Suggest a Recipe</Link>
+      {moreDropdown}
       <Link to="/login" style={C.loginLink}>Sign in</Link>
     </>
   );
@@ -256,14 +274,14 @@ function Nav() {
               {loggedIn ? (
                 <>
                   <Link to="/" style={{ ...C.loginLink, textAlign: "center" }}>All Recipes</Link>
-                  <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
-                  <Link to="/stats" style={{ ...C.loginLink, textAlign: "center" }}>Stats</Link>
                   <Link to="/cookbooks" style={{ ...C.pendingBtn, textAlign: "center" }}>Cookbooks</Link>
                   <Link to="/pending" style={{ ...C.pendingBtn, textAlign: "center" }}>
                     Pending{pendingCount > 0 && ` (${pendingCount})`}
                   </Link>
                   <Link to="/add" style={{ ...S.addBtn, textAlign: "center" }}>+ Add Recipe</Link>
                   <hr style={{ border: "none", borderTop: "1px solid var(--c-border)", margin: "0.25rem 0" }} />
+                  <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
+                  <Link to="/stats" style={{ ...C.loginLink, textAlign: "center" }}>Stats</Link>
                   <Link to="/bulk-edit" style={{ ...C.loginLink, textAlign: "center" }}>Bulk Edit</Link>
                   <Link to="/value-manager" style={{ ...C.loginLink, textAlign: "center" }}>Value Manager</Link>
                   <Link to="/orphaned-media" style={{ ...C.loginLink, textAlign: "center" }}>Orphaned Media</Link>
@@ -273,10 +291,11 @@ function Nav() {
               ) : (
                 <>
                   <Link to="/" style={{ ...C.loginLink, textAlign: "center" }}>All Recipes</Link>
-                  <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
-                  <Link to="/stats" style={{ ...C.loginLink, textAlign: "center" }}>Stats</Link>
                   <Link to="/cookbooks" style={{ ...C.loginLink, textAlign: "center" }}>Cookbooks</Link>
                   <Link to="/suggest" style={{ ...S.addBtn, textAlign: "center" }}>Suggest a Recipe</Link>
+                  <hr style={{ border: "none", borderTop: "1px solid var(--c-border)", margin: "0.25rem 0" }} />
+                  <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
+                  <Link to="/stats" style={{ ...C.loginLink, textAlign: "center" }}>Stats</Link>
                   <Link to="/login" style={{ ...C.loginLink, textAlign: "center" }}>Sign in</Link>
                 </>
               )}

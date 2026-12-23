@@ -702,6 +702,7 @@ def approve_recipe(
 def get_stats(db: Session = Depends(get_db)):
     recipes = db.query(Recipe).filter(Recipe.status == "approved").all()
     cookbooks_count = db.query(Cookbook).count()
+    media_count = db.query(Media).count()
 
     source_breakdown: dict = {}
     tag_counts: dict = {}
@@ -718,9 +719,11 @@ def get_stats(db: Session = Depends(get_db)):
                 t = t.strip()
                 if t:
                     tag_counts[t] = tag_counts.get(t, 0) + 1
-        if r.cuisine and r.cuisine.strip():
-            c = r.cuisine.strip()
-            cuisine_counts[c] = cuisine_counts.get(c, 0) + 1
+        if r.cuisine:
+            for c in r.cuisine.split(","):
+                c = c.strip()
+                if c:
+                    cuisine_counts[c] = cuisine_counts.get(c, 0) + 1
         if r.inspired_from:
             for v in r.inspired_from.split(","):
                 v = v.strip()
@@ -736,6 +739,7 @@ def get_stats(db: Session = Depends(get_db)):
     return StatsOut(
         total_recipes=len(recipes),
         total_cookbooks=cookbooks_count,
+        total_media=media_count,
         source_breakdown=source_breakdown,
         top_tags=_top(tag_counts),
         top_cuisines=_top(cuisine_counts),
@@ -787,9 +791,10 @@ def get_admin_values(db: Session = Depends(get_db), _: bool = Depends(get_curren
     cuisine_rows = db.query(Recipe.cuisine).filter(Recipe.cuisine.isnot(None)).all()
     cuisines: set = set()
     for (raw,) in cuisine_rows:
-        raw = raw.strip()
-        if raw:
-            cuisines.add(raw)
+        for c in raw.split(","):
+            c = c.strip()
+            if c:
+                cuisines.add(c)
 
     insp_rows = db.query(Recipe.inspired_from).filter(Recipe.inspired_from.isnot(None)).all()
     inspired: set = set()
@@ -816,22 +821,16 @@ def rename_value(
         raise HTTPException(status_code=400, detail="field must be tags, cuisine, or inspired_from")
 
     updated = 0
-    if payload.field == "cuisine":
-        rows = db.query(Recipe).filter(Recipe.cuisine == old).all()
-        for r in rows:
-            r.cuisine = new
+    attr = payload.field
+    rows = db.query(Recipe).filter(getattr(Recipe, attr).isnot(None)).all()
+    for r in rows:
+        vals = [v.strip() for v in getattr(r, attr).split(",") if v.strip()]
+        if old in vals:
+            new_vals = [new if v == old else v for v in vals]
+            seen: set = set()
+            deduped = [v for v in new_vals if not (v in seen or seen.add(v))]  # type: ignore[func-returns-value]
+            setattr(r, attr, ", ".join(deduped) or None)
             updated += 1
-    else:
-        attr = payload.field
-        rows = db.query(Recipe).filter(getattr(Recipe, attr).isnot(None)).all()
-        for r in rows:
-            vals = [v.strip() for v in getattr(r, attr).split(",") if v.strip()]
-            if old in vals:
-                new_vals = [new if v == old else v for v in vals]
-                seen: set = set()
-                deduped = [v for v in new_vals if not (v in seen or seen.add(v))]  # type: ignore[func-returns-value]
-                setattr(r, attr, ", ".join(deduped) or None)
-                updated += 1
 
     db.commit()
     logger.info("Renamed value field={!r} {} → {} updated={}", payload.field, old, new, updated)
