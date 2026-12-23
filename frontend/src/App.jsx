@@ -11,7 +11,10 @@ import CookbookShelf from "./pages/CookbookShelf";
 import CookbookDetail from "./pages/CookbookDetail";
 import BulkEdit from "./pages/BulkEdit";
 import About from "./pages/About";
-import { clearToken, isLoggedIn, getPendingCount } from "./api";
+import Stats from "./pages/Stats";
+import ValueManager from "./pages/ValueManager";
+import OrphanedMedia from "./pages/OrphanedMedia";
+import { clearToken, isLoggedIn, getPendingCount, exportRecipesUrl } from "./api";
 import { DarkModeProvider, useDark } from "./context/DarkModeContext";
 
 const S = {
@@ -187,6 +190,16 @@ function Nav() {
           <Link to="/bulk-edit" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
             Bulk Edit
           </Link>
+          <Link to="/value-manager" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
+            Value Manager
+          </Link>
+          <Link to="/orphaned-media" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
+            Orphaned Media
+          </Link>
+          <a href={exportRecipesUrl()} target="_blank" rel="noreferrer" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
+            Export JSON
+          </a>
+          <hr style={{ border: "none", borderTop: "1px solid var(--c-border)", margin: "0.1rem 0" }} />
           <button onClick={handleLogout} style={{
             background: "none", border: "none", cursor: "pointer", textAlign: "left",
             padding: "0.5rem 0.75rem", borderRadius: "8px", fontSize: "0.875rem",
@@ -204,6 +217,7 @@ function Nav() {
       {darkToggle}
       <Link to="/" style={C.loginLink}>All Recipes</Link>
       <Link to="/about" style={C.loginLink}>About</Link>
+      <Link to="/stats" style={C.loginLink}>Stats</Link>
       <Link to="/cookbooks" style={C.pendingBtn}>Cookbooks</Link>
       <Link to="/pending" style={C.pendingBtn}>
         Pending{pendingCount > 0 && (
@@ -220,6 +234,7 @@ function Nav() {
       {darkToggle}
       <Link to="/" style={C.loginLink}>All Recipes</Link>
       <Link to="/about" style={C.loginLink}>About</Link>
+      <Link to="/stats" style={C.loginLink}>Stats</Link>
       <Link to="/cookbooks" style={C.loginLink}>Cookbooks</Link>
       <Link to="/suggest" style={S.addBtn}>Suggest a Recipe</Link>
       <Link to="/login" style={C.loginLink}>Sign in</Link>
@@ -242,6 +257,7 @@ function Nav() {
                 <>
                   <Link to="/" style={{ ...C.loginLink, textAlign: "center" }}>All Recipes</Link>
                   <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
+                  <Link to="/stats" style={{ ...C.loginLink, textAlign: "center" }}>Stats</Link>
                   <Link to="/cookbooks" style={{ ...C.pendingBtn, textAlign: "center" }}>Cookbooks</Link>
                   <Link to="/pending" style={{ ...C.pendingBtn, textAlign: "center" }}>
                     Pending{pendingCount > 0 && ` (${pendingCount})`}
@@ -249,12 +265,16 @@ function Nav() {
                   <Link to="/add" style={{ ...S.addBtn, textAlign: "center" }}>+ Add Recipe</Link>
                   <hr style={{ border: "none", borderTop: "1px solid var(--c-border)", margin: "0.25rem 0" }} />
                   <Link to="/bulk-edit" style={{ ...C.loginLink, textAlign: "center" }}>Bulk Edit</Link>
+                  <Link to="/value-manager" style={{ ...C.loginLink, textAlign: "center" }}>Value Manager</Link>
+                  <Link to="/orphaned-media" style={{ ...C.loginLink, textAlign: "center" }}>Orphaned Media</Link>
+                  <a href={exportRecipesUrl()} target="_blank" rel="noreferrer" style={{ ...C.loginLink, textAlign: "center", display: "block" }}>Export JSON</a>
                   <button style={{ ...C.logoutBtn, width: "100%" }} onClick={handleLogout}>Sign out</button>
                 </>
               ) : (
                 <>
                   <Link to="/" style={{ ...C.loginLink, textAlign: "center" }}>All Recipes</Link>
                   <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
+                  <Link to="/stats" style={{ ...C.loginLink, textAlign: "center" }}>Stats</Link>
                   <Link to="/cookbooks" style={{ ...C.loginLink, textAlign: "center" }}>Cookbooks</Link>
                   <Link to="/suggest" style={{ ...S.addBtn, textAlign: "center" }}>Suggest a Recipe</Link>
                   <Link to="/login" style={{ ...C.loginLink, textAlign: "center" }}>Sign in</Link>
@@ -288,6 +308,9 @@ export default function App() {
             <Route path="/cookbooks" element={<CookbookShelf />} />
             <Route path="/cookbook/:id" element={<CookbookDetail />} />
             <Route path="/about" element={<About />} />
+            <Route path="/stats" element={<Stats />} />
+            <Route path="/value-manager" element={<ProtectedRoute><ValueManager /></ProtectedRoute>} />
+            <Route path="/orphaned-media" element={<ProtectedRoute><OrphanedMedia /></ProtectedRoute>} />
           </Routes>
         </main>
       </BrowserRouter>

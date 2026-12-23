@@ -280,3 +280,52 @@ export function mediaUrl(filename) {
   const base = (import.meta.env.VITE_MEDIA_BASE_URL || "").replace(/\/$/, "");
   return `${base}/${filename}`;
 }
+
+export async function getStats() {
+  const res = await fetch(`${BASE}/stats`);
+  if (!res.ok) throw new Error("Failed to load stats");
+  return res.json();
+}
+
+export function exportRecipesUrl() {
+  const token = getToken();
+  return token ? `${BASE}/export?token=${encodeURIComponent(token)}` : `${BASE}/export`;
+}
+
+export async function getAdminValues() {
+  const res = await handleAuth(await fetch(`${BASE}/admin/values`, {
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to load values");
+  return res.json();
+}
+
+export async function renameValue(field, oldValue, newValue) {
+  const res = await handleAuth(await fetch(`${BASE}/admin/rename-value`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ field, old_value: oldValue, new_value: newValue }),
+  }));
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Rename failed");
+  }
+  return res.json();
+}
+
+export async function getOrphanedMedia() {
+  const res = await handleAuth(await fetch(`${BASE}/admin/orphaned-media`, {
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to scan orphaned media");
+  return res.json();
+}
+
+export async function deleteOrphanedMedia() {
+  const res = await handleAuth(await fetch(`${BASE}/admin/orphaned-media`, {
+    method: "DELETE",
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to delete orphaned media");
+  return res.json();
+}

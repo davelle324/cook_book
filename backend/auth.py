@@ -12,6 +12,14 @@ _EXPIRE_DAYS = 30
 _bearer = HTTPBearer(auto_error=False)
 
 
+def verify_token(token: str) -> bool:
+    try:
+        payload = jwt.decode(token, _SECRET_KEY, algorithms=[_ALGORITHM])
+        return payload.get("sub") == "admin"
+    except jwt.InvalidTokenError:
+        return False
+
+
 def create_token() -> str:
     expire = datetime.now(timezone.utc) + timedelta(days=_EXPIRE_DAYS)
     return jwt.encode({"sub": "admin", "exp": expire}, _SECRET_KEY, algorithm=_ALGORITHM)

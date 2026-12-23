@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
 from pydantic import BaseModel
 
 
@@ -106,3 +106,30 @@ class ManualRecipeCreate(BaseModel):
     description: Optional[str] = None
     ingredients: Optional[str] = None
     steps: Optional[str] = None
+
+
+class ValueCount(BaseModel):
+    value: str
+    count: int
+
+
+class StatsOut(BaseModel):
+    total_recipes: int
+    total_cookbooks: int
+    source_breakdown: Dict[str, int]
+    top_tags: List[ValueCount]
+    top_cuisines: List[ValueCount]
+    top_inspired_from: List[ValueCount]
+    avg_time_minutes: Optional[float] = None
+
+
+class ValuesOut(BaseModel):
+    tags: List[str]
+    cuisines: List[str]
+    inspired_from: List[str]
+
+
+class RenameValueRequest(BaseModel):
+    field: str
+    old_value: str
+    new_value: str

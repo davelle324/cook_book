@@ -10,19 +10,20 @@ import requests as _requests
 from botocore.config import Config as BotocoreConfig
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 from sqlalchemy import text as _sql_text
 from sqlalchemy.orm import Session
 
-from auth import create_token, get_current_user
+from auth import create_token, get_current_user, verify_token
 from database import Base, engine, get_db, SessionLocal
 from importer import fetch_post
 from models import Cookbook, Media, Recipe, SiteSetting
 from schemas import (
     BulkUpdateRequest, CookbookCreate, CookbookOut, LoginRequest,
-    RecipeDetail, RecipeSummary, SettingOut, SettingUpdate,
-    SuggestImportRequest, VideoImportRequest,
+    RecipeDetail, RecipeSummary, RenameValueRequest, SettingOut, SettingUpdate,
+    StatsOut, SuggestImportRequest, ValuesOut, ValueCount, VideoImportRequest,
 )
 
 load_dotenv()
@@ -695,3 +696,171 @@ def approve_recipe(
     db.refresh(recipe)
     logger.info("Approved recipe id={}", recipe_id)
     return recipe
+
+
+@app.get("/api/stats", response_model=StatsOut)
+def get_stats(db: Session = Depends(get_db)):
+    recipes = db.query(Recipe).filter(Recipe.status == "approved").all()
+    cookbooks_count = db.query(Cookbook).count()
+
+    source_breakdown: dict = {}
+    tag_counts: dict = {}
+    cuisine_counts: dict = {}
+    inspired_counts: dict = {}
+    total_time = 0
+    time_count = 0
+
+    for r in recipes:
+        st = r.source_type or "manual"
+        source_breakdown[st] = source_breakdown.get(st, 0) + 1
+        if r.tags:
+            for t in r.tags.split(","):
+                t = t.strip()
+                if t:
+                    tag_counts[t] = tag_counts.get(t, 0) + 1
+        if r.cuisine and r.cuisine.strip():
+            c = r.cuisine.strip()
+            cuisine_counts[c] = cuisine_counts.get(c, 0) + 1
+        if r.inspired_from:
+            for v in r.inspired_from.split(","):
+                v = v.strip()
+                if v:
+                    inspired_counts[v] = inspired_counts.get(v, 0) + 1
+        if r.time_minutes:
+            total_time += r.time_minutes
+            time_count += 1
+
+    def _top(d: dict, n: int = 10):
+        return [ValueCount(value=k, count=v) for k, v in sorted(d.items(), key=lambda x: -x[1])[:n]]
+
+    return StatsOut(
+        total_recipes=len(recipes),
+        total_cookbooks=cookbooks_count,
+        source_breakdown=source_breakdown,
+        top_tags=_top(tag_counts),
+        top_cuisines=_top(cuisine_counts),
+        top_inspired_from=_top(inspired_counts),
+        avg_time_minutes=total_time / time_count if time_count else None,
+    )
+
+
+@app.get("/api/export")
+def export_recipes(token: Optional[str] = None, db: Session = Depends(get_db)):
+    if not token or not verify_token(token):
+        raise HTTPException(status_code=401, detail="Valid admin token required")
+    recipes = db.query(Recipe).filter(Recipe.status == "approved").order_by(Recipe.created_at.desc()).all()
+    data = [
+        {
+            "id": r.id,
+            "title": r.title,
+            "description": r.description,
+            "ingredients": r.ingredients,
+            "steps": r.steps,
+            "source_url": r.source_url,
+            "source_type": r.source_type,
+            "tags": r.tags,
+            "cuisine": r.cuisine,
+            "inspired_from": r.inspired_from,
+            "time_minutes": r.time_minutes,
+            "created_at": r.created_at.isoformat(),
+            "cookbooks": [{"id": cb.id, "name": cb.name} for cb in r.cookbooks],
+        }
+        for r in recipes
+    ]
+    logger.info("Export: {} recipes", len(data))
+    return JSONResponse(
+        content=data,
+        headers={"Content-Disposition": "attachment; filename=cookbook_export.json"},
+    )
+
+
+@app.get("/api/admin/values", response_model=ValuesOut)
+def get_admin_values(db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
+    tag_rows = db.query(Recipe.tags).filter(Recipe.tags.isnot(None)).all()
+    tags: set = set()
+    for (raw,) in tag_rows:
+        for t in raw.split(","):
+            t = t.strip()
+            if t:
+                tags.add(t)
+
+    cuisine_rows = db.query(Recipe.cuisine).filter(Recipe.cuisine.isnot(None)).all()
+    cuisines: set = set()
+    for (raw,) in cuisine_rows:
+        raw = raw.strip()
+        if raw:
+            cuisines.add(raw)
+
+    insp_rows = db.query(Recipe.inspired_from).filter(Recipe.inspired_from.isnot(None)).all()
+    inspired: set = set()
+    for (raw,) in insp_rows:
+        for v in raw.split(","):
+            v = v.strip()
+            if v:
+                inspired.add(v)
+
+    return ValuesOut(tags=sorted(tags), cuisines=sorted(cuisines), inspired_from=sorted(inspired))
+
+
+@app.post("/api/admin/rename-value")
+def rename_value(
+    payload: RenameValueRequest,
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
+    old = payload.old_value.strip()
+    new = payload.new_value.strip()
+    if not old or not new:
+        raise HTTPException(status_code=400, detail="old_value and new_value required")
+    if payload.field not in ("tags", "cuisine", "inspired_from"):
+        raise HTTPException(status_code=400, detail="field must be tags, cuisine, or inspired_from")
+
+    updated = 0
+    if payload.field == "cuisine":
+        rows = db.query(Recipe).filter(Recipe.cuisine == old).all()
+        for r in rows:
+            r.cuisine = new
+            updated += 1
+    else:
+        attr = payload.field
+        rows = db.query(Recipe).filter(getattr(Recipe, attr).isnot(None)).all()
+        for r in rows:
+            vals = [v.strip() for v in getattr(r, attr).split(",") if v.strip()]
+            if old in vals:
+                new_vals = [new if v == old else v for v in vals]
+                seen: set = set()
+                deduped = [v for v in new_vals if not (v in seen or seen.add(v))]  # type: ignore[func-returns-value]
+                setattr(r, attr, ", ".join(deduped) or None)
+                updated += 1
+
+    db.commit()
+    logger.info("Renamed value field={!r} {} → {} updated={}", payload.field, old, new, updated)
+    return {"updated": updated}
+
+
+@app.get("/api/admin/orphaned-media")
+def list_orphaned_media(db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
+    db_filenames = {m.filename for m in db.query(Media).all()}
+    r2_keys: set = set()
+    paginator = _r2.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=R2_BUCKET):
+        for obj in page.get("Contents", []):
+            r2_keys.add(obj["Key"])
+    orphaned = sorted(r2_keys - db_filenames)
+    logger.info("Orphaned media scan: {} orphaned of {} R2 keys", len(orphaned), len(r2_keys))
+    return {"files": orphaned, "count": len(orphaned)}
+
+
+@app.delete("/api/admin/orphaned-media")
+def delete_orphaned_media(db: Session = Depends(get_db), _: bool = Depends(get_current_user)):
+    db_filenames = {m.filename for m in db.query(Media).all()}
+    r2_keys: set = set()
+    paginator = _r2.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=R2_BUCKET):
+        for obj in page.get("Contents", []):
+            r2_keys.add(obj["Key"])
+    orphaned = r2_keys - db_filenames
+    for filename in orphaned:
+        _delete_from_r2(filename)
+    logger.info("Deleted {} orphaned R2 files", len(orphaned))
+    return {"deleted": len(orphaned), "files": sorted(orphaned)}
