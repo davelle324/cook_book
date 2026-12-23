@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import RecipeCard from "../components/RecipeCard";
-import { getCookbooks, getCuisines, getInspiredFrom, getRecipes } from "../api";
+import { getCookbooks, getCuisines, getInspiredFrom, getRecipes, isLoggedIn } from "../api";
 import { formatTime } from "../utils";
 
 const SOURCE_LABELS = { instagram: "Instagram", youtube: "YouTube", manual: "Manual" };
@@ -108,6 +108,7 @@ export default function Home() {
   const [allInspiredFrom, setAllInspiredFrom] = useState([]);
   const [activeCuisines, setActiveCuisines] = useState([]);
   const [allCuisines, setAllCuisines] = useState([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listView, setListView] = useState(() => localStorage.getItem("listView") === "true");
@@ -116,6 +117,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const searchRef = useRef(null);
+
+  function handleFavoriteChange(id, is_favorite) {
+    setAllRecipes((prev) => prev.map((r) => r.id === id ? { ...r, is_favorite } : r));
+  }
 
   useEffect(() => {
     Promise.all([
@@ -131,7 +136,7 @@ export default function Home() {
     }).finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => { setPage(1); }, [activeTags, activeSources, activeCookbook, activeInspiredFrom, activeCuisines, search, sort]);
+  useEffect(() => { setPage(1); }, [activeTags, activeSources, activeCookbook, activeInspiredFrom, activeCuisines, search, sort, favoritesOnly]);
 
   function toggleListView(val) {
     setListView(val);
@@ -157,8 +162,8 @@ export default function Home() {
   function toggleCuisine(v) { setActiveCuisines((p) => p.includes(v) ? p.filter((x) => x !== v) : [...p, v]); }
 
   const q = search.trim().toLowerCase();
-  const hasFilters = activeTags.length > 0 || activeSources.length > 0 || activeCookbook !== null || activeInspiredFrom.length > 0 || activeCuisines.length > 0 || q;
-  const activeFilterCount = activeTags.length + activeSources.length + (activeCookbook !== null ? 1 : 0) + activeInspiredFrom.length + activeCuisines.length + (q ? 1 : 0);
+  const hasFilters = activeTags.length > 0 || activeSources.length > 0 || activeCookbook !== null || activeInspiredFrom.length > 0 || activeCuisines.length > 0 || q || favoritesOnly;
+  const activeFilterCount = activeTags.length + activeSources.length + (activeCookbook !== null ? 1 : 0) + activeInspiredFrom.length + activeCuisines.length + (q ? 1 : 0) + (favoritesOnly ? 1 : 0);
 
   const recipes = allRecipes.filter((r) => {
     if (activeSources.length > 0 && !activeSources.includes(r.source_type)) return false;
@@ -179,6 +184,7 @@ export default function Home() {
       if (!activeCuisines.every((v) => rc.includes(v))) return false;
     }
     if (q && !r.title.toLowerCase().includes(q) && !(r.description || "").toLowerCase().includes(q) && !(r.ingredients || "").toLowerCase().includes(q)) return false;
+    if (favoritesOnly && !r.is_favorite) return false;
     return true;
   });
 
@@ -223,6 +229,12 @@ export default function Home() {
           <button onClick={() => setSearch("")} style={{ position: "absolute", right: "0.75rem", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", cursor: "pointer", color: "var(--c-text-faint)", fontSize: "1rem", lineHeight: 1 }}>✕</button>
         )}
       </div>
+
+      {isLoggedIn() && (
+        <FilterSection label="Quick">
+          <button style={chip(favoritesOnly)} onClick={() => setFavoritesOnly((v) => !v)}>❤️ Favorites</button>
+        </FilterSection>
+      )}
 
       {cookbooks.length > 0 && (
         <FilterSection label="Cookbook">
@@ -274,7 +286,7 @@ export default function Home() {
 
       {hasFilters && (
         <button
-          onClick={() => { setActiveTags([]); setActiveSources([]); setActiveCookbook(null); setActiveInspiredFrom([]); setActiveCuisines([]); setSearch(""); }}
+          onClick={() => { setActiveTags([]); setActiveSources([]); setActiveCookbook(null); setActiveInspiredFrom([]); setActiveCuisines([]); setSearch(""); setFavoritesOnly(false); }}
           style={{ fontSize: "0.78rem", color: "var(--c-accent)", background: "none", border: "none", cursor: "pointer", padding: 0, fontWeight: 600, marginTop: "0.25rem" }}
         >
           Clear all filters
@@ -317,7 +329,7 @@ export default function Home() {
     <>
       <div style={{ marginBottom: "1.5rem", paddingBottom: "1.5rem", borderBottom: "1px solid var(--c-border)", display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
         <div>
-          <h1 style={{ fontSize: "2.4rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem" }}>My Recipes</h1>
+          <h1 style={{ fontSize: "2.4rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem" }}>All Recipes</h1>
           <p style={{ color: "var(--c-text-muted)", fontSize: "0.95rem" }}>
             {recipes.length !== allRecipes.length
               ? `${recipes.length} of ${allRecipes.length} recipe${allRecipes.length === 1 ? "" : "s"}`
@@ -402,7 +414,7 @@ export default function Home() {
                 </div>
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1.25rem" }}>
-                  {pagedRecipes.map((r) => <RecipeCard key={r.id} recipe={r} />)}
+                  {pagedRecipes.map((r) => <RecipeCard key={r.id} recipe={r} onFavoriteChange={handleFavoriteChange} />)}
                 </div>
               )}
               {totalPages > 1 && (

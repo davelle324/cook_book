@@ -268,3 +268,55 @@ def test_inspired_from_list(authed_client, client):
     r = client.get("/api/inspired-from")
     assert r.status_code == 200
     assert "Bon Appétit" in r.json()
+
+
+# ---------------------------------------------------------------------------
+# Favorites
+# ---------------------------------------------------------------------------
+
+def test_favorite_toggle_on(authed_client):
+    recipe = _create(authed_client, title="Fav Me")
+    assert recipe["is_favorite"] is False
+    r = authed_client.post(f"/api/recipes/{recipe['id']}/favorite")
+    assert r.status_code == 200
+    assert r.json()["is_favorite"] is True
+
+
+def test_favorite_toggle_off(authed_client):
+    recipe = _create(authed_client, title="Unfav Me")
+    authed_client.post(f"/api/recipes/{recipe['id']}/favorite")
+    r = authed_client.post(f"/api/recipes/{recipe['id']}/favorite")
+    assert r.json()["is_favorite"] is False
+
+
+def test_favorite_requires_auth(authed_client, client):
+    recipe = _create(authed_client, title="Protected Fav")
+    r = client.post(f"/api/recipes/{recipe['id']}/favorite")
+    assert r.status_code in (401, 403)
+
+
+def test_favorite_adds_to_favorites_cookbook(authed_client, client):
+    fav_cb_id = next(cb["id"] for cb in client.get("/api/cookbooks").json() if cb["is_favorites"])
+    recipe = _create(authed_client, title="In Favorites")
+    authed_client.post(f"/api/recipes/{recipe['id']}/favorite")
+    detail = authed_client.get(f"/api/recipes/{recipe['id']}").json()
+    cookbook_ids = [cb["id"] for cb in detail["cookbooks"]]
+    assert fav_cb_id in cookbook_ids
+
+
+def test_unfavorite_removes_from_favorites_cookbook(authed_client, client):
+    fav_cb_id = next(cb["id"] for cb in client.get("/api/cookbooks").json() if cb["is_favorites"])
+    recipe = _create(authed_client, title="Out of Favorites")
+    authed_client.post(f"/api/recipes/{recipe['id']}/favorite")
+    authed_client.post(f"/api/recipes/{recipe['id']}/favorite")
+    detail = authed_client.get(f"/api/recipes/{recipe['id']}").json()
+    cookbook_ids = [cb["id"] for cb in detail["cookbooks"]]
+    assert fav_cb_id not in cookbook_ids
+
+
+def test_is_favorite_in_list_response(authed_client, client):
+    recipe = _create(authed_client, title="Listed Fav")
+    authed_client.post(f"/api/recipes/{recipe['id']}/favorite")
+    recipes = client.get("/api/recipes").json()
+    match = next(r for r in recipes if r["id"] == recipe["id"])
+    assert match["is_favorite"] is True

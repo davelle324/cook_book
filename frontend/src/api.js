@@ -182,6 +182,15 @@ export async function getPendingRecipes() {
   return res.json();
 }
 
+export async function toggleFavorite(id) {
+  const res = await handleAuth(await fetch(`${BASE}/recipes/${id}/favorite`, {
+    method: "POST",
+    headers: authHeaders(),
+  }));
+  if (!res.ok) throw new Error("Failed to toggle favorite");
+  return res.json();
+}
+
 export async function approveRecipe(id) {
   const res = await handleAuth(await fetch(`${BASE}/recipes/${id}/approve`, {
     method: "POST",

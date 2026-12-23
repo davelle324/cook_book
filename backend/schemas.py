@@ -8,6 +8,7 @@ class CookbookOut(BaseModel):
     name: str
     description: Optional[str] = None
     is_community: bool
+    is_favorites: bool = False
     created_at: datetime
     recipe_count: int = 0
 
@@ -37,6 +38,7 @@ class RecipeSummary(BaseModel):
     tags: Optional[str] = None
     inspired_from: Optional[str] = None
     cuisine: Optional[str] = None
+    is_favorite: bool = False
     created_at: datetime
     time_minutes: Optional[int] = None
     primary_media: Optional[MediaOut] = None
@@ -61,6 +63,7 @@ class RecipeDetail(BaseModel):
     cookbooks: List[CookbookOut] = []
     inspired_from: Optional[str] = None
     cuisine: Optional[str] = None
+    is_favorite: bool = False
     media: List[MediaOut] = []
 
     model_config = {"from_attributes": True}

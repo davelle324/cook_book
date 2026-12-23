@@ -18,6 +18,7 @@ class Cookbook(Base):  # pylint: disable=too-few-public-methods
     name = Column(String, nullable=False, unique=True)
     description = Column(String, nullable=True)
     is_community = Column(Boolean, nullable=False, default=False)
+    is_favorites = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     recipes = relationship("Recipe", secondary=recipe_cookbooks, back_populates="cookbooks")
@@ -45,6 +46,7 @@ class Recipe(Base):  # pylint: disable=too-few-public-methods
     cookbook_id = Column(Integer, ForeignKey("cookbooks.id"), nullable=True)  # kept, unused
     inspired_from = Column(String, nullable=True)
     cuisine = Column(String, nullable=True)
+    is_favorite = Column(Boolean, nullable=False, default=False)
 
     cookbooks = relationship("Cookbook", secondary=recipe_cookbooks, back_populates="recipes")
     media = relationship("Media", back_populates="recipe", cascade="all, delete-orphan")

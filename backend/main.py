@@ -1,4 +1,5 @@
 import io
+import json
 import logging
 import mimetypes
 import os
@@ -10,7 +11,7 @@ import requests as _requests
 from botocore.config import Config as BotocoreConfig
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 from sqlalchemy import text as _sql_text
@@ -79,6 +80,12 @@ if engine.dialect.name != "sqlite":
         _conn.execute(_sql_text(
             "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cuisine VARCHAR"
         ))
+        _conn.execute(_sql_text(
+            "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS is_favorite BOOLEAN NOT NULL DEFAULT FALSE"
+        ))
+        _conn.execute(_sql_text(
+            "ALTER TABLE cookbooks ADD COLUMN IF NOT EXISTS is_favorites BOOLEAN NOT NULL DEFAULT FALSE"
+        ))
         _conn.commit()
 
 with engine.connect() as _conn:
@@ -95,6 +102,15 @@ with engine.connect() as _conn:
         WHERE cookbook_id IS NOT NULL
         ON CONFLICT DO NOTHING
     """))
+    # Backfill is_favorite for recipes already in the Favorites cookbook
+    _conn.execute(_sql_text("""
+        UPDATE recipes SET is_favorite = TRUE
+        WHERE id IN (
+            SELECT rc.recipe_id FROM recipe_cookbooks rc
+            JOIN cookbooks c ON rc.cookbook_id = c.id
+            WHERE c.is_favorites = TRUE
+        )
+    """))
     _conn.commit()
 
 with SessionLocal() as _seed_session:
@@ -102,6 +118,16 @@ with SessionLocal() as _seed_session:
         _seed_session.add(Cookbook(name="Community Cookbook", is_community=True))
         _seed_session.commit()
         logger.info("Created Community Cookbook")
+    # Mark existing "Favorites" cookbook (or create it) as the designated favorites cookbook
+    _fav_cb = _seed_session.query(Cookbook).filter(Cookbook.is_favorites.is_(True)).first()
+    if not _fav_cb:
+        _existing = _seed_session.query(Cookbook).filter(Cookbook.name == "Favorites").first()
+        if _existing:
+            _existing.is_favorites = True
+        else:
+            _seed_session.add(Cookbook(name="Favorites", is_favorites=True))
+        _seed_session.commit()
+        logger.info("Marked Favorites cookbook")
 
 # Cloudflare R2 (S3-compatible)
 _r2 = boto3.client(
@@ -241,6 +267,7 @@ def list_recipes(
             tags=r.tags,
             inspired_from=r.inspired_from,
             cuisine=r.cuisine,
+            is_favorite=r.is_favorite,
             created_at=r.created_at,
             primary_media=_primary_media(r),
             cookbooks=r.cookbooks,
@@ -389,7 +416,11 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     recipe.tags = tags
     if cookbook_ids_str is not None:
         ids = [int(x) for x in cookbook_ids_str.split(",") if x.strip().isdigit()]
-        recipe.cookbooks = db.query(Cookbook).filter(Cookbook.id.in_(ids)).all() if ids else []
+        new_cookbooks = db.query(Cookbook).filter(Cookbook.id.in_(ids)).all() if ids else []
+        recipe.cookbooks = new_cookbooks
+        favorites_cb = db.query(Cookbook).filter(Cookbook.is_favorites.is_(True)).first()
+        if favorites_cb:
+            recipe.is_favorite = any(cb.id == favorites_cb.id for cb in new_cookbooks)
     recipe.time_minutes = int(time_minutes_str) if time_minutes_str and time_minutes_str.isdigit() else None
     recipe.inspired_from = inspired_from or None
     recipe.cuisine = cuisine or None
@@ -655,8 +686,8 @@ def delete_cookbook(cookbook_id: int, db: Session = Depends(get_db), _: bool = D
     cookbook = db.query(Cookbook).filter(Cookbook.id == cookbook_id).first()
     if not cookbook:
         raise HTTPException(status_code=404, detail="Cookbook not found")
-    if cookbook.is_community:
-        raise HTTPException(status_code=400, detail="Cannot delete the Community Cookbook")
+    if cookbook.is_community or cookbook.is_favorites:
+        raise HTTPException(status_code=400, detail="Cannot delete this cookbook")
     db.query(Recipe).filter(Recipe.cookbook_id == cookbook_id).update({"cookbook_id": None})
     db.delete(cookbook)
     db.commit()
@@ -688,6 +719,27 @@ def update_setting(
     db.refresh(row)
     logger.info("Updated setting key={!r}", key)
     return row
+
+
+@app.post("/api/recipes/{recipe_id}/favorite")
+def toggle_favorite(
+    recipe_id: int,
+    db: Session = Depends(get_db),
+    _: bool = Depends(get_current_user),
+):
+    recipe = db.query(Recipe).filter(Recipe.id == recipe_id).first()
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    favorites_cb = db.query(Cookbook).filter(Cookbook.is_favorites.is_(True)).first()
+    recipe.is_favorite = not recipe.is_favorite
+    if favorites_cb:
+        if recipe.is_favorite and favorites_cb not in recipe.cookbooks:
+            recipe.cookbooks.append(favorites_cb)
+        elif not recipe.is_favorite and favorites_cb in recipe.cookbooks:
+            recipe.cookbooks.remove(favorites_cb)
+    db.commit()
+    logger.info("Toggled favorite recipe id={} is_favorite={}", recipe_id, recipe.is_favorite)
+    return {"is_favorite": recipe.is_favorite}
 
 
 @app.post("/api/recipes/{recipe_id}/approve", response_model=RecipeDetail)
@@ -783,8 +835,9 @@ def export_recipes(token: Optional[str] = None, db: Session = Depends(get_db)):
         for r in recipes
     ]
     logger.info("Export: {} recipes", len(data))
-    return JSONResponse(
-        content=data,
+    return Response(
+        content=json.dumps(data, indent=2, ensure_ascii=False),
+        media_type="application/json",
         headers={"Content-Disposition": "attachment; filename=cookbook_export.json"},
     )
 

@@ -2,6 +2,10 @@ import os
 
 # Must be set before any app imports so database.py picks up the SQLite URL
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
+
+# Remove stale test.db so schema always matches the current models
+if os.path.exists("./test.db"):
+    os.remove("./test.db")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-ci-at-least-32-bytes!!")
 os.environ.setdefault("ADMIN_PASSWORD", "testpassword123")
 os.environ.setdefault("R2_ACCOUNT_ID", "testaccount")
@@ -20,11 +24,11 @@ from main import app
 
 
 def _wipe(session):
-    """Delete all recipe/cookbook data; leave the seeded Community Cookbook."""
+    """Delete all recipe/cookbook data; preserve Community and Favorites cookbooks."""
     session.execute(text("DELETE FROM recipe_cookbooks"))
     session.execute(text("DELETE FROM media"))
     session.execute(text("DELETE FROM recipes"))
-    session.execute(text("DELETE FROM cookbooks WHERE NOT is_community"))
+    session.execute(text("DELETE FROM cookbooks WHERE NOT is_community AND NOT is_favorites"))
     session.execute(text("DELETE FROM site_settings"))
     session.commit()
 

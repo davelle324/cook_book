@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { mediaUrl } from "../api";
+import { mediaUrl, toggleFavorite, isLoggedIn } from "../api";
 import { formatTime } from "../utils";
 
 const BADGE_COLORS = {
@@ -101,15 +101,49 @@ const tagStyle = {
   marginRight: "0.3rem",
 };
 
-export default function RecipeCard({ recipe }) {
+export default function RecipeCard({ recipe, onFavoriteChange }) {
   const { id, title, source_type, created_at, tags, cookbooks, time_minutes, inspired_from, cuisine } = recipe;
+  const [isFav, setIsFav] = useState(recipe.is_favorite ?? false);
+  const loggedIn = isLoggedIn();
   const inspiredList = inspired_from ? inspired_from.split(",").map((v) => v.trim()).filter(Boolean) : [];
   const date = new Date(created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const tagList = tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : [];
 
+  async function handleHeart(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const prev = isFav;
+    setIsFav(!prev);
+    try {
+      const data = await toggleFavorite(id);
+      setIsFav(data.is_favorite);
+      onFavoriteChange?.(id, data.is_favorite);
+    } catch {
+      setIsFav(prev);
+    }
+  }
+
   return (
     <Link to={`/recipe/${id}`} style={S.card} className="recipe-card">
-      <Thumbnail recipe={recipe} />
+      <div style={{ position: "relative" }}>
+        <Thumbnail recipe={recipe} />
+        {loggedIn && (
+          <button
+            onClick={handleHeart}
+            aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
+            style={{
+              position: "absolute", top: "0.5rem", right: "0.5rem",
+              background: "rgba(0,0,0,0.35)", border: "none", borderRadius: "999px",
+              width: "2rem", height: "2rem", cursor: "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: "0.95rem", backdropFilter: "blur(4px)",
+              transition: "transform 0.15s",
+            }}
+          >
+            {isFav ? "❤️" : "🤍"}
+          </button>
+        )}
+      </div>
       <div style={S.body}>
         <div style={S.title}>{title}</div>
         {tagList.length > 0 && (

@@ -102,6 +102,25 @@ def test_delete_community_cookbook_blocked(authed_client, client):
     assert r.status_code in (400, 403)
 
 
+def test_delete_favorites_cookbook_blocked(authed_client, client):
+    favorites = next(cb for cb in client.get("/api/cookbooks").json() if cb["is_favorites"])
+    r = authed_client.delete(f"/api/cookbooks/{favorites['id']}")
+    assert r.status_code in (400, 403)
+
+
+def test_favorites_cookbook_exists(client):
+    cookbooks = client.get("/api/cookbooks").json()
+    assert any(cb["is_favorites"] for cb in cookbooks)
+
+
+def test_favorites_cookbook_name_can_change(authed_client, client):
+    favorites = next(cb for cb in client.get("/api/cookbooks").json() if cb["is_favorites"])
+    r = authed_client.put(f"/api/cookbooks/{favorites['id']}", json={"name": "My Faves", "description": "Updated"})
+    assert r.status_code == 200
+    assert r.json()["name"] == "My Faves"
+    assert r.json()["description"] == "Updated"
+
+
 def test_delete_cookbook_requires_auth(authed_client, client):
     cb = _create_cookbook(authed_client, name="Protected")
     r = client.delete(f"/api/cookbooks/{cb['id']}")
