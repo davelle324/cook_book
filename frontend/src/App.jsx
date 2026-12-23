@@ -55,18 +55,21 @@ function Nav() {
   const { isDark, toggleDark } = useDark();
   const [pendingCount, setPendingCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const menuRef = useRef(null);
+  const adminRef = useRef(null);
 
   useEffect(() => {
     if (!loggedIn) return;
     getPendingCount().then(setPendingCount).catch(() => {});
   }, [loggedIn, location.pathname]);
 
-  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+  useEffect(() => { setMenuOpen(false); setAdminOpen(false); }, [location.pathname]);
 
   useEffect(() => {
     function handleClick(e) {
       if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+      if (adminRef.current && !adminRef.current.contains(e.target)) setAdminOpen(false);
     }
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
@@ -164,12 +167,44 @@ function Nav() {
     </button>
   );
 
+  const adminDropdown = (
+    <div ref={adminRef} style={{ position: "relative" }}>
+      <button
+        onClick={() => setAdminOpen((o) => !o)}
+        style={{ ...C.logoutBtn, display: "flex", alignItems: "center", gap: "0.3rem" }}
+        aria-label="Admin menu"
+      >
+        ⚙ <span style={{ fontSize: "0.7rem" }}>▾</span>
+      </button>
+      {adminOpen && (
+        <div style={{
+          position: "absolute", top: "calc(100% + 0.5rem)", right: 0,
+          background: "var(--c-surface)", border: "1px solid var(--c-border)",
+          borderRadius: "12px", boxShadow: "0 4px 16px rgba(44,36,32,0.12)",
+          padding: "0.5rem", display: "flex", flexDirection: "column", gap: "0.25rem",
+          minWidth: "160px", zIndex: 200,
+        }}>
+          <Link to="/bulk-edit" style={{ ...C.loginLink, padding: "0.5rem 0.75rem", borderRadius: "8px", display: "block" }}>
+            Bulk Edit
+          </Link>
+          <button onClick={handleLogout} style={{
+            background: "none", border: "none", cursor: "pointer", textAlign: "left",
+            padding: "0.5rem 0.75rem", borderRadius: "8px", fontSize: "0.875rem",
+            fontWeight: 600, color: "var(--c-text-muted)", width: "100%",
+          }}>
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   const desktopLinks = loggedIn ? (
     <>
       {darkToggle}
+      <Link to="/" style={C.loginLink}>All Recipes</Link>
       <Link to="/about" style={C.loginLink}>About</Link>
       <Link to="/cookbooks" style={C.pendingBtn}>Cookbooks</Link>
-      <Link to="/bulk-edit" style={C.loginLink}>Bulk Edit</Link>
       <Link to="/pending" style={C.pendingBtn}>
         Pending{pendingCount > 0 && (
           <span style={{ marginLeft: "6px", background: "#c45c26", color: "#fff", borderRadius: "999px", fontSize: "0.7rem", fontWeight: 700, padding: "1px 6px", verticalAlign: "middle" }}>
@@ -178,11 +213,12 @@ function Nav() {
         )}
       </Link>
       <Link to="/add" style={S.addBtn} className="nav-add-btn">+ Add Recipe</Link>
-      <button style={C.logoutBtn} onClick={handleLogout}>Sign out</button>
+      {adminDropdown}
     </>
   ) : (
     <>
       {darkToggle}
+      <Link to="/" style={C.loginLink}>All Recipes</Link>
       <Link to="/about" style={C.loginLink}>About</Link>
       <Link to="/cookbooks" style={C.loginLink}>Cookbooks</Link>
       <Link to="/suggest" style={S.addBtn}>Suggest a Recipe</Link>
@@ -204,17 +240,20 @@ function Nav() {
             <div style={C.mobileMenu}>
               {loggedIn ? (
                 <>
+                  <Link to="/" style={{ ...C.loginLink, textAlign: "center" }}>All Recipes</Link>
                   <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
                   <Link to="/cookbooks" style={{ ...C.pendingBtn, textAlign: "center" }}>Cookbooks</Link>
-                  <Link to="/bulk-edit" style={{ ...C.loginLink, textAlign: "center" }}>Bulk Edit</Link>
                   <Link to="/pending" style={{ ...C.pendingBtn, textAlign: "center" }}>
                     Pending{pendingCount > 0 && ` (${pendingCount})`}
                   </Link>
                   <Link to="/add" style={{ ...S.addBtn, textAlign: "center" }}>+ Add Recipe</Link>
+                  <hr style={{ border: "none", borderTop: "1px solid var(--c-border)", margin: "0.25rem 0" }} />
+                  <Link to="/bulk-edit" style={{ ...C.loginLink, textAlign: "center" }}>Bulk Edit</Link>
                   <button style={{ ...C.logoutBtn, width: "100%" }} onClick={handleLogout}>Sign out</button>
                 </>
               ) : (
                 <>
+                  <Link to="/" style={{ ...C.loginLink, textAlign: "center" }}>All Recipes</Link>
                   <Link to="/about" style={{ ...C.loginLink, textAlign: "center" }}>About</Link>
                   <Link to="/cookbooks" style={{ ...C.loginLink, textAlign: "center" }}>Cookbooks</Link>
                   <Link to="/suggest" style={{ ...S.addBtn, textAlign: "center" }}>Suggest a Recipe</Link>
