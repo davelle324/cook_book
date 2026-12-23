@@ -1,7 +1,14 @@
 from datetime import datetime
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Table
 from sqlalchemy.orm import relationship
 from database import Base
+
+
+recipe_cookbooks = Table(
+    "recipe_cookbooks", Base.metadata,
+    Column("recipe_id", Integer, ForeignKey("recipes.id", ondelete="CASCADE"), primary_key=True),
+    Column("cookbook_id", Integer, ForeignKey("cookbooks.id", ondelete="CASCADE"), primary_key=True),
+)
 
 
 class Cookbook(Base):  # pylint: disable=too-few-public-methods
@@ -13,7 +20,7 @@ class Cookbook(Base):  # pylint: disable=too-few-public-methods
     is_community = Column(Boolean, nullable=False, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    recipes = relationship("Recipe", back_populates="cookbook")
+    recipes = relationship("Recipe", secondary=recipe_cookbooks, back_populates="cookbooks")
 
     @property
     def recipe_count(self):
@@ -35,11 +42,11 @@ class Recipe(Base):  # pylint: disable=too-few-public-methods
     status = Column(String, nullable=False, default="approved")
     suggested_by = Column(String, nullable=True)
     time_minutes = Column(Integer, nullable=True)
-    cookbook_id = Column(Integer, ForeignKey("cookbooks.id"), nullable=True)
+    cookbook_id = Column(Integer, ForeignKey("cookbooks.id"), nullable=True)  # kept, unused
     inspired_from = Column(String, nullable=True)
     cuisine = Column(String, nullable=True)
 
-    cookbook = relationship("Cookbook", back_populates="recipes")
+    cookbooks = relationship("Cookbook", secondary=recipe_cookbooks, back_populates="recipes")
     media = relationship("Media", back_populates="recipe", cascade="all, delete-orphan")
 
 

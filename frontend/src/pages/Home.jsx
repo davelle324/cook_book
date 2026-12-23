@@ -52,7 +52,7 @@ function FilterSection({ label, children }) {
 }
 
 function RecipeRow({ recipe }) {
-  const { id, title, source_type, time_minutes, cookbook, inspired_from } = recipe;
+  const { id, title, source_type, time_minutes, cookbooks, inspired_from } = recipe;
   const inspiredList = inspired_from ? inspired_from.split(",").map((v) => v.trim()).filter(Boolean) : [];
   const timeStr = formatTime(time_minutes);
   const badgeColors = BADGE_COLORS[source_type] || { background: "#f0ede8", color: "#6b6b6b" };
@@ -79,9 +79,9 @@ function RecipeRow({ recipe }) {
         <div style={{ fontWeight: 600, fontSize: "0.95rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {title}
         </div>
-        {(cookbook || inspiredList.length > 0) && (
+        {(cookbooks?.length > 0 || inspiredList.length > 0) && (
           <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.2rem", fontSize: "0.75rem", color: "var(--c-text-muted)" }}>
-            {cookbook && <span>📖 {cookbook.name}</span>}
+            {cookbooks?.length > 0 && <span>📖 {cookbooks.map((c) => c.name).join(", ")}</span>}
             {inspiredList.length > 0 && <span>💡 {inspiredList.join(", ")}</span>}
           </div>
         )}
@@ -167,8 +167,8 @@ export default function Home() {
       if (!activeTags.every((t) => rt.includes(t))) return false;
     }
     if (activeCookbook !== null) {
-      if (activeCookbook === 0) { if (r.cookbook) return false; }
-      else { if (!r.cookbook || r.cookbook.id !== activeCookbook) return false; }
+      if (activeCookbook === 0) { if (r.cookbooks?.length) return false; }
+      else { if (!r.cookbooks?.some((c) => c.id === activeCookbook)) return false; }
     }
     if (activeInspiredFrom.length > 0) {
       const ri = r.inspired_from ? r.inspired_from.split(",").map((v) => v.trim()) : [];

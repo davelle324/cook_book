@@ -57,7 +57,7 @@ function ManualForm() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "", inspired_from: "", cuisine: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_ids: "", time_minutes: "", inspired_from: "", cuisine: "" });
   const [files, setFiles] = useState([]);
 
   const set = (key) => (e) => setFields((f) => ({ ...f, [key]: e.target.value }));
@@ -72,7 +72,7 @@ function ManualForm() {
     if (fields.ingredients) fd.append("ingredients", fields.ingredients);
     if (fields.steps) fd.append("steps", fields.steps);
     if (fields.tags) fd.append("tags", fields.tags);
-    if (fields.cookbook_id) fd.append("cookbook_id_str", fields.cookbook_id);
+    if (fields.cookbook_ids) fd.append("cookbook_ids_str", fields.cookbook_ids);
     if (fields.time_minutes) fd.append("time_minutes_str", fields.time_minutes);
     if (fields.inspired_from) fd.append("inspired_from", fields.inspired_from);
     if (fields.cuisine) fd.append("cuisine", fields.cuisine);
@@ -113,7 +113,7 @@ function ManualForm() {
       </div>
       <div style={S.field}>
         <label style={S.label}>Cookbook <span style={S.optional}>optional</span></label>
-        <CookbookPicker value={fields.cookbook_id} onChange={(v) => setFields((f) => ({ ...f, cookbook_id: v }))} />
+        <CookbookPicker value={fields.cookbook_ids} onChange={(v) => setFields((f) => ({ ...f, cookbook_ids: v }))} />
       </div>
       <div style={S.field}>
         <label style={S.label}>Total time <span style={S.optional}>optional</span></label>

@@ -76,6 +76,19 @@ with engine.connect() as _conn:
     _conn.execute(_sql_text(
         "ALTER TABLE recipes ADD COLUMN IF NOT EXISTS cuisine VARCHAR"
     ))
+    _conn.execute(_sql_text("""
+        CREATE TABLE IF NOT EXISTS recipe_cookbooks (
+            recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+            cookbook_id INTEGER NOT NULL REFERENCES cookbooks(id) ON DELETE CASCADE,
+            PRIMARY KEY (recipe_id, cookbook_id)
+        )
+    """))
+    _conn.execute(_sql_text("""
+        INSERT INTO recipe_cookbooks (recipe_id, cookbook_id)
+        SELECT id, cookbook_id FROM recipes
+        WHERE cookbook_id IS NOT NULL
+        ON CONFLICT DO NOTHING
+    """))
     _conn.commit()
 
 with SessionLocal() as _seed_session:
@@ -218,7 +231,7 @@ def list_recipes(
             cuisine=r.cuisine,
             created_at=r.created_at,
             primary_media=_primary_media(r),
-            cookbook=r.cookbook,
+            cookbooks=r.cookbooks,
             time_minutes=r.time_minutes,
         )
         result.append(summary)
@@ -294,7 +307,7 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
     ingredients: Optional[str] = Form(None),
     steps: Optional[str] = Form(None),
     tags: Optional[str] = Form(None),
-    cookbook_id_str: Optional[str] = Form(None),
+    cookbook_ids_str: Optional[str] = Form(None),
     time_minutes_str: Optional[str] = Form(None),
     inspired_from: Optional[str] = Form(None),
     cuisine: Optional[str] = Form(None),
@@ -303,7 +316,6 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
     _: bool = Depends(get_current_user),
 ):
     logger.info("Creating manual recipe title={!r} files={}", title, len(files))
-    cookbook_id = int(cookbook_id_str) if cookbook_id_str and cookbook_id_str.isdigit() else None
     time_minutes = int(time_minutes_str) if time_minutes_str and time_minutes_str.isdigit() else None
     recipe = Recipe(
         title=title,
@@ -312,13 +324,15 @@ async def create_manual_recipe(  # pylint: disable=too-many-arguments,too-many-p
         steps=steps,
         tags=tags,
         source_type="manual",
-        cookbook_id=cookbook_id,
         time_minutes=time_minutes,
         inspired_from=inspired_from or None,
         cuisine=cuisine or None,
     )
     db.add(recipe)
     db.flush()
+    if cookbook_ids_str:
+        ids = [int(x) for x in cookbook_ids_str.split(",") if x.strip().isdigit()]
+        recipe.cookbooks = db.query(Cookbook).filter(Cookbook.id.in_(ids)).all()
 
     for idx, upload in enumerate(files):
         ext = (upload.filename or "").rsplit(".", 1)[-1].lower()
@@ -343,7 +357,7 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     ingredients: Optional[str] = Form(None),
     steps: Optional[str] = Form(None),
     tags: Optional[str] = Form(None),
-    cookbook_id_str: Optional[str] = Form(None),
+    cookbook_ids_str: Optional[str] = Form(None),
     time_minutes_str: Optional[str] = Form(None),
     inspired_from: Optional[str] = Form(None),
     cuisine: Optional[str] = Form(None),
@@ -361,8 +375,9 @@ async def update_recipe(  # pylint: disable=too-many-arguments,too-many-position
     recipe.ingredients = ingredients
     recipe.steps = steps
     recipe.tags = tags
-    if cookbook_id_str is not None:
-        recipe.cookbook_id = int(cookbook_id_str) if cookbook_id_str.isdigit() else None
+    if cookbook_ids_str is not None:
+        ids = [int(x) for x in cookbook_ids_str.split(",") if x.strip().isdigit()]
+        recipe.cookbooks = db.query(Cookbook).filter(Cookbook.id.in_(ids)).all() if ids else []
     recipe.time_minutes = int(time_minutes_str) if time_minutes_str and time_minutes_str.isdigit() else None
     recipe.inspired_from = inspired_from or None
     recipe.cuisine = cuisine or None
@@ -413,8 +428,11 @@ def bulk_update_recipes(
     recipes = db.query(Recipe).filter(Recipe.id.in_(payload.ids)).all()
 
     for recipe in recipes:
-        if payload.cookbook_id is not None:
-            recipe.cookbook_id = None if payload.cookbook_id == -1 else payload.cookbook_id
+        if payload.cookbook_ids_set is not None:
+            if payload.cookbook_ids_set:
+                recipe.cookbooks = db.query(Cookbook).filter(Cookbook.id.in_(payload.cookbook_ids_set)).all()
+            else:
+                recipe.cookbooks = []
 
         if payload.cuisine is not None:
             recipe.cuisine = None if payload.cuisine == "" else payload.cuisine
@@ -671,9 +689,9 @@ def approve_recipe(
         raise HTTPException(status_code=404, detail="Recipe not found")
     community = db.query(Cookbook).filter(Cookbook.is_community.is_(True)).first()
     recipe.status = "approved"
-    if community:
-        recipe.cookbook_id = community.id
+    if community and community not in recipe.cookbooks:
+        recipe.cookbooks.append(community)
     db.commit()
     db.refresh(recipe)
-    logger.info("Approved recipe id={} → cookbook_id={}", recipe_id, recipe.cookbook_id)
+    logger.info("Approved recipe id={}", recipe_id)
     return recipe

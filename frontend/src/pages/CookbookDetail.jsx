@@ -40,7 +40,7 @@ export default function CookbookDetail() {
     Promise.all([getCookbook(id), getRecipes()])
       .then(([cb, all]) => {
         setCookbook(cb);
-        setRecipes(all.filter((r) => r.cookbook?.id === parseInt(id, 10)));
+        setRecipes(all.filter((r) => r.cookbooks?.some((c) => c.id === parseInt(id, 10))));
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));

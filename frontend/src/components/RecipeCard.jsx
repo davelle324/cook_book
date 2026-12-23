@@ -102,7 +102,7 @@ const tagStyle = {
 };
 
 export default function RecipeCard({ recipe }) {
-  const { id, title, source_type, created_at, tags, cookbook, time_minutes, inspired_from, cuisine } = recipe;
+  const { id, title, source_type, created_at, tags, cookbooks, time_minutes, inspired_from, cuisine } = recipe;
   const inspiredList = inspired_from ? inspired_from.split(",").map((v) => v.trim()).filter(Boolean) : [];
   const date = new Date(created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const tagList = tags ? tags.split(",").map((t) => t.trim()).filter(Boolean) : [];
@@ -117,15 +117,18 @@ export default function RecipeCard({ recipe }) {
             {tagList.map((t) => <span key={t} style={tagStyle}>{t}</span>)}
           </div>
         )}
-        {cookbook && (
-          <div style={{ marginTop: "0.4rem", marginBottom: "0.1rem" }}>
-            <Link
-              to={`/cookbook/${cookbook.id}`}
-              onClick={(e) => e.stopPropagation()}
-              style={{ fontSize: "0.7rem", color: "var(--c-text-muted)", fontWeight: 500, textDecoration: "none" }}
-            >
-              📖 {cookbook.name}
-            </Link>
+        {cookbooks?.length > 0 && (
+          <div style={{ marginTop: "0.4rem", marginBottom: "0.1rem", display: "flex", flexWrap: "wrap", gap: "0.3rem" }}>
+            {cookbooks.map((cb) => (
+              <Link
+                key={cb.id}
+                to={`/cookbook/${cb.id}`}
+                onClick={(e) => e.stopPropagation()}
+                style={{ fontSize: "0.7rem", color: "var(--c-text-muted)", fontWeight: 500, textDecoration: "none" }}
+              >
+                📖 {cb.name}
+              </Link>
+            ))}
           </div>
         )}
         {inspiredList.length > 0 && (

@@ -38,7 +38,7 @@ class RecipeSummary(BaseModel):
     created_at: datetime
     time_minutes: Optional[int] = None
     primary_media: Optional[MediaOut] = None
-    cookbook: Optional[CookbookOut] = None
+    cookbooks: List[CookbookOut] = []
 
     model_config = {"from_attributes": True}
 
@@ -56,7 +56,7 @@ class RecipeDetail(BaseModel):
     status: str = "approved"
     suggested_by: Optional[str] = None
     time_minutes: Optional[int] = None
-    cookbook: Optional[CookbookOut] = None
+    cookbooks: List[CookbookOut] = []
     inspired_from: Optional[str] = None
     cuisine: Optional[str] = None
     media: List[MediaOut] = []
@@ -92,7 +92,7 @@ class LoginRequest(BaseModel):
 
 class BulkUpdateRequest(BaseModel):
     ids: List[int]
-    cookbook_id: Optional[int] = None
+    cookbook_ids_set: Optional[List[int]] = None
     cuisine: Optional[str] = None
     tags_add: Optional[str] = None
     tags_replace: Optional[str] = None

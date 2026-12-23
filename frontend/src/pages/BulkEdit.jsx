@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import TagPicker from "../components/TagPicker";
 import InspiredFromPicker from "../components/InspiredFromPicker";
 import CuisinePicker from "../components/CuisinePicker";
-import { getRecipes, getCookbooks, bulkUpdateRecipes } from "../api";
+import CookbookPicker from "../components/CookbookPicker";
+import { getRecipes, bulkUpdateRecipes } from "../api";
 
 const S = {
   heading: { fontSize: "2rem", fontWeight: 800, letterSpacing: "-0.02em", marginBottom: "0.25rem", color: "var(--c-text)" },
@@ -61,13 +62,13 @@ const S = {
 
 export default function BulkEdit() {
   const [recipes, setRecipes] = useState([]);
-  const [cookbooks, setCookbooks] = useState([]);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(new Set());
   const [loading, setLoading] = useState(true);
 
   // action state
-  const [cookbookVal, setCookbookVal] = useState("__none__");
+  const [cookbookIds, setCookbookIds] = useState("");
+  const [cookbookClear, setCookbookClear] = useState(false);
   const [cuisineVal, setCuisineVal] = useState("");
   const [tagsMode, setTagsMode] = useState("add"); // "add" | "replace"
   const [tagsVal, setTagsVal] = useState("");
@@ -80,8 +81,8 @@ export default function BulkEdit() {
   const [result, setResult] = useState(null); // { ok: true, count } | { ok: false, msg }
 
   useEffect(() => {
-    Promise.all([getRecipes(), getCookbooks()])
-      .then(([r, c]) => { setRecipes(r); setCookbooks(c); })
+    getRecipes()
+      .then(setRecipes)
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -113,7 +114,7 @@ export default function BulkEdit() {
   }
 
   function hasChanges() {
-    if (cookbookVal !== "__none__") return true;
+    if (cookbookIds || cookbookClear) return true;
     if (cuisineVal) return true;
     if (tagsVal) return true;
     if (inspiredVal) return true;
@@ -128,8 +129,11 @@ export default function BulkEdit() {
 
     const payload = { ids: [...selected] };
 
-    if (cookbookVal === "__clear__") payload.cookbook_id = -1;
-    else if (cookbookVal !== "__none__") payload.cookbook_id = parseInt(cookbookVal, 10);
+    if (cookbookClear) {
+      payload.cookbook_ids_set = [];
+    } else if (cookbookIds) {
+      payload.cookbook_ids_set = cookbookIds.split(",").map((x) => parseInt(x, 10)).filter(Boolean);
+    }
 
     if (cuisineVal !== "") payload.cuisine = cuisineVal;
 
@@ -151,7 +155,8 @@ export default function BulkEdit() {
       setResult({ ok: true, count: data.updated });
       reloadRecipes();
       // reset form
-      setCookbookVal("__none__");
+      setCookbookIds("");
+      setCookbookClear(false);
       setCuisineVal("");
       setTagsVal("");
       setInspiredVal("");
@@ -205,7 +210,7 @@ export default function BulkEdit() {
             {filtered.map((r) => {
               const sel = selected.has(r.id);
               const meta = [
-                r.cookbook?.name,
+                r.cookbooks?.map((c) => c.name).join(", "),
                 r.cuisine,
                 r.tags,
               ].filter(Boolean).join(" · ");
@@ -233,14 +238,19 @@ export default function BulkEdit() {
           <div style={S.panelTitle}>Apply to {selected.size} recipe{selected.size !== 1 ? "s" : ""}</div>
 
           <div style={S.field}>
-            <label style={S.label}>Cookbook</label>
-            <select style={S.select} value={cookbookVal} onChange={(e) => setCookbookVal(e.target.value)}>
-              <option value="__none__">— don't change —</option>
-              {cookbooks.map((cb) => (
-                <option key={cb.id} value={String(cb.id)}>{cb.name}</option>
-              ))}
-              <option value="__clear__">Clear cookbook</option>
-            </select>
+            <label style={S.label}>Cookbooks <span style={{ fontWeight: 400, color: "var(--c-text-faint)", fontSize: "0.8rem" }}>(replaces existing)</span></label>
+            <CookbookPicker
+              value={cookbookClear ? "" : cookbookIds}
+              onChange={(v) => { setCookbookIds(v); setCookbookClear(false); }}
+            />
+            <label style={{ ...S.radioLabel, marginTop: "0.5rem" }}>
+              <input
+                type="checkbox"
+                checked={cookbookClear}
+                onChange={(e) => { setCookbookClear(e.target.checked); if (e.target.checked) setCookbookIds(""); }}
+              />
+              <span style={{ fontSize: "0.85rem", color: "var(--c-text-muted)" }}>Remove from all cookbooks</span>
+            </label>
           </div>
 
           <div style={S.field}>

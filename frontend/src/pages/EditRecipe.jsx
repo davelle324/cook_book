@@ -29,7 +29,7 @@ export default function EditRecipe() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [recipe, setRecipe] = useState(null);
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_id: null, time_minutes: "", inspired_from: "", cuisine: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", cookbook_ids: "", time_minutes: "", inspired_from: "", cuisine: "" });
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -43,7 +43,7 @@ export default function EditRecipe() {
         ingredients: r.ingredients || "",
         steps: r.steps || "",
         tags: r.tags || "",
-        cookbook_id: r.cookbook ? String(r.cookbook.id) : null,
+        cookbook_ids: r.cookbooks?.map((c) => String(c.id)).join(",") || "",
         time_minutes: r.time_minutes ? String(r.time_minutes) : "",
         inspired_from: r.inspired_from || "",
         cuisine: r.cuisine || "",
@@ -63,7 +63,7 @@ export default function EditRecipe() {
     if (fields.ingredients) fd.append("ingredients", fields.ingredients);
     if (fields.steps) fd.append("steps", fields.steps);
     if (fields.tags) fd.append("tags", fields.tags);
-    fd.append("cookbook_id_str", fields.cookbook_id || "");
+    fd.append("cookbook_ids_str", fields.cookbook_ids || "");
     if (fields.time_minutes) fd.append("time_minutes_str", fields.time_minutes);
     if (fields.inspired_from) fd.append("inspired_from", fields.inspired_from);
     if (fields.cuisine) fd.append("cuisine", fields.cuisine);
@@ -111,7 +111,7 @@ export default function EditRecipe() {
         </div>
         <div style={S.field}>
           <label style={S.label}>Cookbook <span style={S.optional}>optional</span></label>
-          <CookbookPicker value={fields.cookbook_id} onChange={(v) => setFields((f) => ({ ...f, cookbook_id: v }))} />
+          <CookbookPicker value={fields.cookbook_ids} onChange={(v) => setFields((f) => ({ ...f, cookbook_ids: v }))} />
         </div>
         <div style={S.field}>
           <label style={S.label}>Total time <span style={S.optional}>optional</span></label>
