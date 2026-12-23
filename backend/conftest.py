@@ -2,7 +2,7 @@ import os
 
 # Must be set before any app imports so database.py picks up the SQLite URL
 os.environ.setdefault("DATABASE_URL", "sqlite:///./test.db")
-os.environ.setdefault("SECRET_KEY", "test-secret-key")
+os.environ.setdefault("SECRET_KEY", "test-secret-key-for-ci-at-least-32-bytes!!")
 os.environ.setdefault("ADMIN_PASSWORD", "testpassword123")
 os.environ.setdefault("R2_ACCOUNT_ID", "testaccount")
 os.environ.setdefault("R2_ACCESS_KEY_ID", "test-key-id")

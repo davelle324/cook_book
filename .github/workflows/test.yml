@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: sqlite:///./test.db
+      SECRET_KEY: test-secret-key-for-ci-at-least-32-bytes!!
+      ADMIN_PASSWORD: testpassword123
+      R2_ACCOUNT_ID: testaccount
+      R2_ACCESS_KEY_ID: test-key-id
+      R2_SECRET_ACCESS_KEY: test-secret
+      R2_BUCKET_NAME: test-bucket
+      R2_PUBLIC_URL: https://test.example.com
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        working-directory: backend
+        run: uv sync --group dev
+
+      - name: Run tests
+        working-directory: backend
+        run: uv run pytest -v

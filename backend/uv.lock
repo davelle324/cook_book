@@ -276,12 +276,6 @@ dependencies = [
     { name = "yt-dlp", version = "2026.12.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
 
-[package.optional-dependencies]
-dev = [
-    { name = "httpx" },
-    { name = "pytest" },
-]
-
 [package.dev-dependencies]
 dev = [
     { name = "httpx" },
@@ -293,11 +287,9 @@ requires-dist = [
     { name = "aiofiles", specifier = "==24.1.0" },
     { name = "boto3", specifier = ">=1.35" },
     { name = "fastapi", specifier = "==0.115.5" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "psycopg2-binary", specifier = ">=2.9" },
     { name = "pyjwt", specifier = ">=2.9" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "python-dotenv", specifier = "==1.0.1" },
     { name = "python-multipart", specifier = "==0.0.12" },
     { name = "requests", specifier = "==2.32.3" },
@@ -305,7 +297,6 @@ requires-dist = [
     { name = "uvicorn", extras = ["standard"], specifier = "==0.32.1" },
     { name = "yt-dlp", specifier = ">=2024.11.4" },
 ]
-provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 dev = [
