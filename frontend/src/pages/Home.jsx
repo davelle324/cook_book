@@ -111,6 +111,8 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [listView, setListView] = useState(() => localStorage.getItem("listView") === "true");
+  const [sort, setSort] = useState(() => localStorage.getItem("recipeSort") || "az");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const searchRef = useRef(null);
@@ -129,9 +131,16 @@ export default function Home() {
     }).finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => { setPage(1); }, [activeTags, activeSources, activeCookbook, activeInspiredFrom, activeCuisines, search, sort]);
+
   function toggleListView(val) {
     setListView(val);
     localStorage.setItem("listView", String(val));
+  }
+
+  function handleSortChange(val) {
+    setSort(val);
+    localStorage.setItem("recipeSort", val);
   }
 
   if (loading) return <p style={{ color: "var(--c-text-muted)", padding: "4rem 0", textAlign: "center" }}>Loading your cookbook…</p>;
@@ -172,6 +181,23 @@ export default function Home() {
     if (q && !r.title.toLowerCase().includes(q) && !(r.description || "").toLowerCase().includes(q)) return false;
     return true;
   });
+
+  const sorted = [...recipes].sort((a, b) => {
+    if (sort === "az") return a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
+    if (sort === "za") return b.title.localeCompare(a.title, undefined, { sensitivity: "base" });
+    if (sort === "newest") return new Date(b.created_at) - new Date(a.created_at);
+    if (sort === "oldest") return new Date(a.created_at) - new Date(b.created_at);
+    if (sort === "quickest") {
+      if (!a.time_minutes && !b.time_minutes) return 0;
+      if (!a.time_minutes) return 1;
+      if (!b.time_minutes) return -1;
+      return a.time_minutes - b.time_minutes;
+    }
+    return 0;
+  });
+  const PAGE_SIZE = 24;
+  const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
+  const pagedRecipes = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const showFilters = allTags.length > 0 || presentSources.length > 1 || cookbooks.length > 0 || allInspiredFrom.length > 0 || allCuisines.length > 0;
 
@@ -296,6 +322,7 @@ export default function Home() {
             {recipes.length !== allRecipes.length
               ? `${recipes.length} of ${allRecipes.length} recipe${allRecipes.length === 1 ? "" : "s"}`
               : `${allRecipes.length} recipe${allRecipes.length === 1 ? "" : "s"}`}
+            {totalPages > 1 && ` · page ${page} of ${totalPages}`}
           </p>
         </div>
       </div>
@@ -351,16 +378,44 @@ export default function Home() {
             </div>
           ) : (
             <>
-              <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.75rem" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.6rem", marginBottom: "0.75rem" }}>
+                <select
+                  value={sort}
+                  onChange={(e) => handleSortChange(e.target.value)}
+                  style={{
+                    padding: "0.32rem 0.6rem", border: "1px solid var(--c-border)", borderRadius: "8px",
+                    background: "var(--c-surface)", color: "var(--c-text)",
+                    fontSize: "0.8rem", cursor: "pointer", outline: "none",
+                  }}
+                >
+                  <option value="az">A–Z</option>
+                  <option value="za">Z–A</option>
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="quickest">Quickest</option>
+                </select>
                 {viewToggle}
               </div>
               {listView ? (
                 <div style={{ borderRadius: "12px", overflow: "hidden", border: "1px solid var(--c-border)" }}>
-                  {recipes.map((r) => <RecipeRow key={r.id} recipe={r} />)}
+                  {pagedRecipes.map((r) => <RecipeRow key={r.id} recipe={r} />)}
                 </div>
               ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "1.25rem" }}>
-                  {recipes.map((r) => <RecipeCard key={r.id} recipe={r} />)}
+                  {pagedRecipes.map((r) => <RecipeCard key={r.id} recipe={r} />)}
+                </div>
+              )}
+              {totalPages > 1 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem", marginTop: "1.5rem" }}>
+                  <button
+                    onClick={() => setPage((p) => p - 1)} disabled={page === 1}
+                    style={{ padding: "0.45rem 1rem", border: "1px solid var(--c-border)", borderRadius: "8px", background: "var(--c-surface)", color: page === 1 ? "var(--c-text-faint)" : "var(--c-text)", cursor: page === 1 ? "not-allowed" : "pointer", fontSize: "0.875rem" }}
+                  >← Prev</button>
+                  <span style={{ fontSize: "0.875rem", color: "var(--c-text-muted)" }}>Page {page} of {totalPages}</span>
+                  <button
+                    onClick={() => setPage((p) => p + 1)} disabled={page === totalPages}
+                    style={{ padding: "0.45rem 1rem", border: "1px solid var(--c-border)", borderRadius: "8px", background: "var(--c-surface)", color: page === totalPages ? "var(--c-text-faint)" : "var(--c-text)", cursor: page === totalPages ? "not-allowed" : "pointer", fontSize: "0.875rem" }}
+                  >Next →</button>
                 </div>
               )}
             </>

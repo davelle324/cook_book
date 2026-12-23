@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import TagPicker from "../components/TagPicker";
+import InspiredFromPicker from "../components/InspiredFromPicker";
+import CuisinePicker from "../components/CuisinePicker";
 import { suggestRecipe, previewUrl } from "../api";
 import { useDark } from "../context/DarkModeContext";
 
@@ -59,7 +61,7 @@ function UrlSuggestForm() {
 
   // step 2 state
   const [preview, setPreview] = useState(null); // { title, description, source_type }
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", inspired_from: "", cuisine: "", time_minutes: "" });
   const [files, setFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -92,6 +94,9 @@ function UrlSuggestForm() {
     if (fields.ingredients) fd.append("ingredients", fields.ingredients);
     if (fields.steps) fd.append("steps", fields.steps);
     if (fields.tags) fd.append("tags", fields.tags);
+    if (fields.inspired_from) fd.append("inspired_from", fields.inspired_from);
+    if (fields.cuisine) fd.append("cuisine", fields.cuisine);
+    if (fields.time_minutes) fd.append("time_minutes_str", fields.time_minutes);
     if (suggestedBy.trim()) fd.append("suggested_by", suggestedBy.trim());
     fd.append("source_url", url.trim());
     if (preview?.source_type) fd.append("source_type", preview.source_type);
@@ -164,6 +169,22 @@ function UrlSuggestForm() {
         <TagPicker value={fields.tags} onChange={(v) => setFields((f) => ({ ...f, tags: v }))} />
       </div>
       <div style={S.field}>
+        <label style={S.label}>Inspired By <span style={S.optional}>optional</span></label>
+        <InspiredFromPicker value={fields.inspired_from} onChange={(v) => setFields((f) => ({ ...f, inspired_from: v }))} />
+      </div>
+      <div style={S.field}>
+        <label style={S.label}>Cuisine <span style={S.optional}>optional</span></label>
+        <CuisinePicker value={fields.cuisine} onChange={(v) => setFields((f) => ({ ...f, cuisine: v }))} />
+      </div>
+      <div style={S.field}>
+        <label style={S.label}>Total time <span style={S.optional}>optional</span></label>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <input style={{ ...S.input, width: "100px" }} type="number" min="1" max="9999" placeholder="45"
+            value={fields.time_minutes} onChange={(e) => setFields((f) => ({ ...f, time_minutes: e.target.value }))} />
+          <span style={{ fontSize: "0.875rem", color: "var(--c-text-muted)" }}>minutes</span>
+        </div>
+      </div>
+      <div style={S.field}>
         <label style={S.label}>Photos / Videos <span style={S.optional}>optional</span></label>
         <label style={S.fileWrap}>
           <div style={{ fontSize: "1.75rem", marginBottom: "0.4rem" }}>📷</div>
@@ -184,7 +205,7 @@ function UrlSuggestForm() {
 }
 
 function ManualSuggestForm() {
-  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", suggested_by: "" });
+  const [fields, setFields] = useState({ title: "", description: "", ingredients: "", steps: "", tags: "", inspired_from: "", cuisine: "", time_minutes: "", suggested_by: "" });
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -202,6 +223,9 @@ function ManualSuggestForm() {
     if (fields.ingredients) fd.append("ingredients", fields.ingredients);
     if (fields.steps) fd.append("steps", fields.steps);
     if (fields.tags) fd.append("tags", fields.tags);
+    if (fields.inspired_from) fd.append("inspired_from", fields.inspired_from);
+    if (fields.cuisine) fd.append("cuisine", fields.cuisine);
+    if (fields.time_minutes) fd.append("time_minutes_str", fields.time_minutes);
     if (fields.suggested_by) fd.append("suggested_by", fields.suggested_by);
     for (const f of files) fd.append("files", f);
     try {
@@ -241,6 +265,22 @@ function ManualSuggestForm() {
       <div style={S.field}>
         <label style={S.label}>Tags <span style={S.optional}>optional</span></label>
         <TagPicker value={fields.tags} onChange={(v) => setFields((f) => ({ ...f, tags: v }))} />
+      </div>
+      <div style={S.field}>
+        <label style={S.label}>Inspired By <span style={S.optional}>optional</span></label>
+        <InspiredFromPicker value={fields.inspired_from} onChange={(v) => setFields((f) => ({ ...f, inspired_from: v }))} />
+      </div>
+      <div style={S.field}>
+        <label style={S.label}>Cuisine <span style={S.optional}>optional</span></label>
+        <CuisinePicker value={fields.cuisine} onChange={(v) => setFields((f) => ({ ...f, cuisine: v }))} />
+      </div>
+      <div style={S.field}>
+        <label style={S.label}>Total time <span style={S.optional}>optional</span></label>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          <input style={{ ...S.input, width: "100px" }} type="number" min="1" max="9999" placeholder="45"
+            value={fields.time_minutes} onChange={set("time_minutes")} />
+          <span style={{ fontSize: "0.875rem", color: "var(--c-text-muted)" }}>minutes</span>
+        </div>
       </div>
       <div style={S.field}>
         <label style={S.label}>Photos / Videos <span style={S.optional}>optional</span></label>
